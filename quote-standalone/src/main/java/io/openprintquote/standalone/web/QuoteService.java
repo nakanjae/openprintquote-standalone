@@ -98,6 +98,13 @@ public final class QuoteService {
             if (!"없음".equals(coating) && !coating.isBlank()) addSpecRow(sb, "코팅", coating);
         }
 
+        String bookVar = str(s, "bookVar", "");
+        if (bookVar.contains("면지")) {
+            String myunPaper = str(s, "myunPaper", "");
+            String myunWeight = str(s, "myunWeight", "");
+            addSpecRow(sb, "면지", myunPaper + " " + myunWeight);
+        }
+
         String bon1Paper = str(s, "bon1Paper", "");
         String bon1Weight = str(s, "bon1Weight", "");
         String bon1Color = str(s, "bon1PrintColor", "");
@@ -114,13 +121,6 @@ public final class QuoteService {
 
         String bindVal = str(s, "bindVal", "");
         if (!bindVal.isBlank()) addSpecRow(sb, "제본", bindVal);
-
-        String bookVar = str(s, "bookVar", "");
-        if (bookVar.contains("면지")) {
-            String myunPaper = str(s, "myunPaper", "");
-            String myunWeight = str(s, "myunWeight", "");
-            addSpecRow(sb, "면지", myunPaper + " " + myunWeight);
-        }
 
         sb.append("</table>");
         return sb.toString();
@@ -147,6 +147,8 @@ public final class QuoteService {
             String huLabel = isHardDupGae ? "덮개 후가공" : "후가공";
             if (bd.coverTotal().compareTo(BigDecimal.ZERO) > 0)
                 addSection(rows, coverLabel, bd.cover());
+            if (bd.myunTotal().compareTo(BigDecimal.ZERO) > 0)
+                addSection(rows, "면지", bd.myun());
             if (bd.savaryCoverTotal().compareTo(BigDecimal.ZERO) > 0)
                 addSection(rows, "인쇄사바리표지", bd.savaryCover());
             if (bd.bon1Total().compareTo(BigDecimal.ZERO) > 0)
@@ -157,8 +159,6 @@ public final class QuoteService {
                 addSection(rows, "제본", bd.bind());
             if (bd.huTotal().compareTo(BigDecimal.ZERO) > 0)
                 addSection(rows, huLabel, bd.hu());
-            if (bd.myunTotal().compareTo(BigDecimal.ZERO) > 0)
-                addSection(rows, "면지", bd.myun());
         }
         return rows;
     }

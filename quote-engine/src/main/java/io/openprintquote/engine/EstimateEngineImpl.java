@@ -132,14 +132,29 @@ public class EstimateEngineImpl implements EstimateEngine {
         if (bindKind == null) throw new UnsupportedOperationException("제본 미지원: " + bindValStr);
         BindCalculator.BindResult bindResult = bindCalc.softBindResult(bindKind, size, bon1Page, bon2Page,
                 busu, coverCheck, bon1Weight, bon2Weight, false, hasMyunji, nalGae);
-        SectionBreakdown bind = new SectionBreakdown(List.of(new LineItem(
+        List<LineItem> bindItems = new ArrayList<>();
+        BigDecimal bindBaseTotal = bindResult.total();
+        if (nalGae) {
+            // softBindResult()의 total 은 기본 제본비 + 날개공임(있으면)의 합이다(BindCalculator
+            // 참고) — 견적서에서는 두 금액을 합쳐서 한 줄로만 보여주고 있었는데, 날개공임이
+            // 안 보인다는 지적을 반영해 별도 줄로 분리한다. 날개공임 자체는 이미 독립적으로
+            // 계산 가능한 값(하드커버의 "덥개(자켓) 공임"과 동일한 bindCalc.nalGae 재사용)이라
+            // 총액에는 영향이 없다(단순 분리 표시).
+            long jacketCost = bindCalc.nalGae(size, busu);
+            bindBaseTotal = bindBaseTotal.subtract(BigDecimal.valueOf(jacketCost));
+            int jacketDanga = bindCalc.nalGaeUnitDanga(size);
+            bindItems.add(new LineItem(" - 표지날개 공임", "", busu + "부",
+                    BigDecimal.valueOf(jacketDanga), BigDecimal.valueOf(jacketCost), ""));
+        }
+        bindItems.add(0, new LineItem(
                 bindKind.displayName(),
                 busu + "부",
                 bindResult.daeSu() + "(대)",
                 BigDecimal.valueOf(bindResult.unitDanga()),
-                bindResult.total(),
+                bindBaseTotal,
                 ""
-        )));
+        ));
+        SectionBreakdown bind = new SectionBreakdown(bindItems);
 
         SectionBreakdown hu;
         try {
@@ -624,7 +639,7 @@ public class EstimateEngineImpl implements EstimateEngine {
         double displayRyun = Math.floor(totalRyun * 100) / 100.0;
         String unit = displayRyun + "R";
         BigDecimal danga = totalRyun > 0 ? BigDecimal.valueOf(total.doubleValue() / totalRyun) : BigDecimal.ZERO;
-        String bigo = "용지할인:" + String.format("%.2f", discountPct / 100.0) + "적용";
+        String bigo = "용지할인:" + discountPct + "%적용";
         return new LineItem("용지", paperName, unit, danga, total, bigo);
     }
 
