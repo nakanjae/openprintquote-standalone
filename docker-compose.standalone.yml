@@ -21,7 +21,7 @@ services:
       PORT: 8080
       OPQ_PRICE_DIR: /prices
     volumes:
-      - ./seed/template:/prices:ro
+      - ${OPQ_PRICE_HOST_DIR:-./seed/template}:/prices:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
       interval: 5s

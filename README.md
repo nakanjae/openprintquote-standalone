@@ -36,8 +36,11 @@ docker compose -f docker-compose.standalone.yml up --build
 실제 업계 단가가 아닙니다 — 항목 간 비율이 이상해 보일 수 있습니다). 자기 단가로 테스트하려면:
 
 1. `seed/template/*.tsv` 세 파일을 복사해 단가 컬럼을 채운다
-2. `docker-compose.standalone.yml`의 `engine.volumes` 마운트 경로를 그 디렉터리로 바꾼다
-3. 다시 `docker compose up --build`
+2. `OPQ_PRICE_HOST_DIR` 환경변수로 그 디렉터리를 가리켜서 실행한다(기본값은 `./seed/template`이라
+   따로 지정 안 하면 지금처럼 placeholder로 동작 — 저장소 파일 자체는 바꿀 필요 없다):
+   ```bash
+   OPQ_PRICE_HOST_DIR=/path/to/my-prices docker compose -f docker-compose.standalone.yml up --build
+   ```
 
 ## quote-standalone 단독 실행 (CLI / 서버)
 
