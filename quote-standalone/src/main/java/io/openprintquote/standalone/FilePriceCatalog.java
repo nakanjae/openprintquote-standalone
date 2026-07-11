@@ -18,6 +18,13 @@ import java.util.Map;
  * <p>회원사가 자기 단가로 채운 TSV 디렉터리를 마운트하면 그 값을 쓰고, 파일이 없거나
  * 특정 키가 비어있으면 데모용 placeholder 단가로 대체한다(계산 자체가 막히지 않도록) —
  * 이 placeholder는 키 문자열에서 결정적으로 파생된 값일 뿐 실제 업계 단가가 아니다.
+ *
+ * <p><b>주의</b>: 엔진의 일부 키는 "단가"가 아니라 할인율·배율(예: {@code paper_discount},
+ * {@code digital.one_busu_order_bonus}, {@code hu_sin.*_bonus})이라 일반 placeholder 범위를
+ * 쓰면 공식이 깨진다(예: 할인율이 100을 넘으면 종이비가 음수가 되고, 총액이 0 이하인 섹션은
+ * 응답에서 통째로 빠진다) — 알려진 키는 아래에서 별도 범위로 처리하지만, 이 목록에 없는
+ * 새로운 배율/할인율 키가 추가되면 같은 문제가 재발할 수 있다. 정확한 결과가 필요하면
+ * 항상 실제 단가 TSV를 마운트할 것.
  */
 public final class FilePriceCatalog implements PriceCatalog {
 
@@ -46,7 +53,21 @@ public final class FilePriceCatalog implements PriceCatalog {
 
     @Override
     public int price(String category, String name) {
-        return danga.getOrDefault(category + "." + name, placeholder(category, name));
+        Integer real = danga.get(category + "." + name);
+        if (real != null) return real;
+        // 엔진의 몇몇 키는 "단가"가 아니라 배율/할인율이다 — 일반 placeholder(500~5000)를 그대로
+        // 쓰면 예를 들어 paper_discount가 (100-pct)/100 공식에서 음수 배율이 돼 종이비가 대폭
+        // 음수로 튀고, 그 결과 표지/본문/면지 섹션 전체가 사라진다(합계가 0 이하면 응답에서 제외됨).
+        if ("paper_discount".equals(category)) {
+            return 5 + Math.abs((category + "." + name).hashCode()) % 26; // 5~30% — 그럴듯한 할인율
+        }
+        if ("digital".equals(category) && "one_busu_order_bonus".equals(name)) {
+            return 100 + Math.abs((category + "." + name).hashCode()) % 51; // /100 배율 → 1.00~1.50배
+        }
+        if ("hu_sin".equals(category) && name.endsWith("_bonus")) {
+            return 1 + Math.abs((category + "." + name).hashCode()) % 2; // 원값 그대로 곱해지는 배율 → 1~2
+        }
+        return placeholder(category, name);
     }
 
     @Override
@@ -56,7 +77,12 @@ public final class FilePriceCatalog implements PriceCatalog {
 
     @Override
     public int paperDanga(String name, String weight) {
-        return paper.getOrDefault(name + "." + weight, placeholder(name, weight));
+        Integer real = paper.get(name + "." + weight);
+        if (real != null) return real;
+        // 종이단가는 연(500매)당 단가라 CTP/인쇄 단가보다 자릿수가 훨씬 크다(실측 예: 아트100g ≈ 56,822).
+        // 일반 placeholder 범위(500~5000)를 쓰면 종이비가 다른 항목 대비 비정상적으로 작아진다.
+        int h = Math.abs((name + "." + weight).hashCode()) % 45000;
+        return 15000 + (h / 10) * 10;
     }
 
     @Override
@@ -66,7 +92,13 @@ public final class FilePriceCatalog implements PriceCatalog {
 
     @Override
     public int bindDanga(String type, String name, String way) {
-        return bind.getOrDefault(type + "." + name + "." + way, placeholder(type, name, way));
+        Integer real = bind.get(type + "." + name + "." + way);
+        if (real != null) return real;
+        // 제본 단가는 대(sheet)당 단가라 실측 스케일이 수십~수백 원대(예: 인쇄사바리공임 550,
+        // 양장 제본공임 95)로 CTP/인쇄 단가보다 훨씬 작다 — 일반 placeholder(500~5000)를 쓰면
+        // 대수(정수)와 곱해질 때 제본비가 다른 항목을 압도해 총액이 크게 왜곡된다.
+        int h = Math.abs((type + "." + name + "." + way).hashCode()) % 250;
+        return 50 + h;
     }
 
     @Override
