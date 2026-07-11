@@ -8,9 +8,9 @@
 - SaaS 전용 API/멀티테넌시 코드는 포함하지 않음
 
 ## 포함 대상
-- `quote-engine` 모듈
-- standalone 실행 예제
-- 로컬 실행/컴파일 예제
+- `quote-engine` 모듈 — 순정 계산 엔진
+- `quote-standalone` — 엔진을 CLI 또는 초경량 HTTP 서버로 실행하는 래퍼
+- `quote-web` — `quote-standalone`을 바라보는 데모 웹클라이언트(Next.js, apps/print의 경량 포크)
 - 공개용 라이선스와 문서
 
 ## 제외 대상
@@ -20,34 +20,51 @@
 - SaaS 전용 tenant 분기/인증/멀티테넌시 코드
 - SaaS 운영 로직
 
-## 구현 방안
-1. `quote-engine` 모듈을 public repo로 분리
-2. standalone 실행기 `quote-standalone`를 제공
-3. 라이선스는 `Apache-2.0` 등 허용적 라이선스를 추천
-4. public repo는 `quote-engine` 변경 시 새 버전 공개
+## 빨리 써보기 — 엔진 + 웹클라이언트 한 번에
 
-## Standalone 실행 예제
-1. public repo에서 빌드:
-   ```bash
-   mvn -pl quote-standalone -am package
-   ```
-2. standalone jar 실행:
-   ```bash
-   java -jar quote-standalone/target/quote-standalone-0.1.0-jar-with-dependencies.jar
-   ```
-3. JSON 견적 스펙 파일을 사용할 때:
-   ```bash
-   java -jar quote-standalone/target/quote-standalone-0.1.0-jar-with-dependencies.jar quote-standalone/sample-spec.json
-   ```
+인쇄업계 관계자가 순정 엔진(라이브러리/CLI)만으로는 바로 써보기 어렵다는 문제를 해결하기 위해,
+엔진에 얇은 REST 계약을 씌운 `quote-standalone` 서버 모드와 그것을 호출하는 웹 폼(`quote-web`)을
+함께 묶어뒀습니다. DB·구글시트·테넌트 없이 완전히 자립 실행됩니다.
 
-이 실행 예제는 `quote-engine`을 직접 호출하는 최소한의 런타임 래퍼입니다. 실제 단가를 반영하려면 `PriceCatalog` 구현체를 교체하고, `legacySpec` JSON을 SaaS API가 기대하는 입력 형태로 준비하면 됩니다.
+```bash
+docker compose -f docker-compose.standalone.yml up --build
+```
 
-## Docker Compose 실행 예제
-1. 이미지를 빌드하고 컨테이너를 실행하려면:
-   ```bash
-   docker compose -f docker-compose.standalone.yml up --build
-   ```
-2. 컨테이너가 올라간 뒤에는 sample spec 파일을 읽어 실행됩니다.
+브라우저에서 http://localhost:3000 을 열면 바로 견적 폼을 테스트할 수 있습니다.
+
+**기본 단가는 placeholder입니다** (`seed/template/*.tsv`의 키 조합에서 결정적으로 파생된 숫자일 뿐,
+실제 업계 단가가 아닙니다 — 항목 간 비율이 이상해 보일 수 있습니다). 자기 단가로 테스트하려면:
+
+1. `seed/template/*.tsv` 세 파일을 복사해 단가 컬럼을 채운다
+2. `docker-compose.standalone.yml`의 `engine.volumes` 마운트 경로를 그 디렉터리로 바꾼다
+3. 다시 `docker compose up --build`
+
+## quote-standalone 단독 실행 (CLI / 서버)
+
+```bash
+# public repo에서 빌드
+mvn -pl quote-standalone -am package
+
+# 인자 없이 실행하면 HTTP 서버로 뜬다 (기본 포트 8080, PORT 환경변수로 변경 가능)
+java -jar quote-standalone/target/quote-standalone-0.1.0-jar-with-dependencies.jar
+
+# JSON 스펙 파일 경로를 주면 1회성 CLI 계산으로 동작한다(기존 동작 그대로)
+java -jar quote-standalone/target/quote-standalone-0.1.0-jar-with-dependencies.jar quote-standalone/sample-spec.json
+```
+
+서버 모드는 private quote-api의 `POST /api/v1/quotes` 응답 계약(CalcData: `allTotal`/`est`/`spec`/`specClass`/`msg`)을
+그대로 따릅니다 — `quote-web`이 두 백엔드 중 아무거나(`NEXT_PUBLIC_API_BASE`만 바꿔서) 바라볼 수 있는 이유입니다.
+실제 단가를 반영하려면 `OPQ_PRICE_DIR` 환경변수로 `danga.tsv`/`danga_paper.tsv`/`danga_bind.tsv`가 있는
+디렉터리를 가리키면 됩니다(형식은 `seed/template/*.tsv`와 동일). 키가 없으면 자동으로 placeholder 값으로 대체됩니다.
+
+## quote-web 단독 실행
+
+```bash
+cd quote-web
+cp env.example .env.local   # NEXT_PUBLIC_API_BASE를 quote-standalone 서버 주소로 설정
+npm install
+npm run dev
+```
 
 ## 라이선스
-이 공개 공개 리포지토리(public)는 `Apache-2.0` 라이선스를 따릅니다. SaaS 전용 private repo는 별도 라이선스(예: AGPL)를 유지할 수 있습니다.
+이 공개 리포지토리(public)는 `Apache-2.0` 라이선스를 따릅니다. SaaS 전용 private repo는 별도 라이선스(예: AGPL)를 유지할 수 있습니다.
