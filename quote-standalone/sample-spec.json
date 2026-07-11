@@ -1,0 +1,18 @@
+{
+  "category": "book",
+  "size": "A4",
+  "busu": 100,
+  "coverNalGae": "없음",
+  "bookVar": "표지+본문",
+  "outPut": "CTP판  출력후 인쇄",
+  "coverPaper": "아트",
+  "coverWeight": "100g",
+  "coverPrintColor": "양면8도(4/4)",
+  "coverCheck": false,
+  "coating": "없음",
+  "bon1Page": 100,
+  "bon1Paper": "백상지",
+  "bon1Weight": "70g",
+  "bon1PrintColor": "단면4도",
+  "bindVal": "무선(좌철)"
+}

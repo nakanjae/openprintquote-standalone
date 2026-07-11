@@ -1,0 +1,12 @@
+version: '3.9'
+
+services:
+  quote-standalone:
+    build: .
+    image: openprintquote-standalone:latest
+    container_name: quote-standalone
+    command: ["java", "-jar", "/app/quote-standalone-0.1.0-jar-with-dependencies.jar"]
+    volumes:
+      - ./quote-standalone/sample-spec.json:/app/sample-spec.json:ro
+    tty: true
+    stdin_open: true

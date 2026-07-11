@@ -1,0 +1,126 @@
+package io.openprintquote.engine.calculation.digital;
+
+import io.openprintquote.engine.calculation.imposition.CoverImposition;
+import io.openprintquote.engine.calculation.paper.PaperPricing;
+import io.openprintquote.engine.domain.PaperSize;
+import io.openprintquote.engine.domain.PrintColor;
+import io.openprintquote.engine.domain.SheetForm;
+import io.openprintquote.engine.pricing.PriceCatalog;
+
+
+import java.math.BigDecimal;
+
+/**
+ * 디지털(POD) 견적 — digBook/digPam. 구형 *_dig 함수들. CTP 없음, 부수×장당 단가.
+ *
+ * <pre>
+ *   표지 인쇄 = 부수 × digDanga × (부수==1 ? 1.5 : 1)            (1부 주문할증)
+ *   본문 인쇄 = 부수 × ⌈digDanga⌉ × 페이지
+ *   종이      = ⌈sadanga/500/julSu × (국전지면 1, 사육이면 0.7)⌉ × 장수
+ *               표지 장수=부수, 본문 장수=페이지×부수(단면)|페이지×부수/2(양면)
+ *   제본      = max(digital.bind_soft_{버킷} × 부수, bind_soft_base)
+ * </pre>
+ * digDanga = {@code digital.{c|g}_{규격}_{busuStr}}. busuStr 은 인쇄=⌈부수/10⌉(정수나눗셈), 제본=⌈부수/10.0⌉.
+ *
+ * <p>검증(골든): digPam_01(A3 1부 양면8도)=종이67+인쇄390=457, digBook_01=표지159+본문9850+제본5000=15,009.
+ * <p><b>지원</b>: 컬러(양면) 기준. 흑백(g)·단면 할증은 미반영(현 골든 범위 밖).
+ */
+public class DigitalCalculator {
+
+    private final PriceCatalog catalog;
+    private final CoverImposition coverImposition;
+
+    public DigitalCalculator(PriceCatalog catalog, CoverImposition coverImposition) {
+        this.catalog = catalog;
+        this.coverImposition = coverImposition;
+    }
+
+    private static String sizeKey(PaperSize size) {
+        return size.name().toLowerCase();
+    }
+
+    /** 인쇄용 busuStr — ⌈부수/10⌉ 정수나눗셈(구형 takePrintDanga_dig). 부수1→"30". */
+    static String printBusuStr(int busu) {
+        int b = busu / 10; // 정수 나눗셈 후 ceil → 그대로
+        if (b == 1) return "10";
+        if (b < 4) return "30";
+        if (b < 11) return "100";
+        return "200";
+    }
+
+    /** 제본용 버킷 — ⌈부수/10.0⌉ 실수(구형 digital bind). 부수1→"10". */
+    static String bindBucket(int busu) {
+        int d = (int) Math.ceil(busu / 10.0);
+        if (d == 1) return "10";
+        if (d < 4) return "30";
+        if (d < 11) return "100";
+        return "200";
+    }
+
+    private int digDanga(PrintColor color, PaperSize size, int busu) {
+        // 흑백(g) 판정 — 현 enum 엔 흑백 도수 없음 → 컬러(c) 고정.
+        String colorYn = "c";
+        return catalog.price("digital", colorYn + "_" + sizeKey(size) + "_" + printBusuStr(busu));
+    }
+
+    /** 국전지(GUK*)→regular0(×0.7 안 함), 사육(SA*)→regular1(×0.7). (구형 digital paper 의 ×0.7 반대 방향) */
+    private static double regularMul(SheetForm form) {
+        return switch (form) {
+            case GUK_1, GUK_2, GUK_3, GUK_4, GUK_8, GUK_16, GUK_JANG2 -> 1.0;
+            default -> 0.7;
+        };
+    }
+
+    /** 표지 인쇄 = 부수 × digDanga × (부수1 → 1.5). */
+    public BigDecimal coverPrint(PaperSize size, PrintColor color, int busu) {
+        int danga = digDanga(color, size, busu);
+        double bonus = (busu == 1) ? catalog.price("digital", "one_busu_order_bonus") / 100.0 : 1.0;
+        return BigDecimal.valueOf((long) (busu * danga * bonus));
+    }
+
+    /** 표지 종이 = ⌈sadanga/500/julSu × 0.7?⌉ × 부수. realSize=resolve. */
+    public BigDecimal coverPaper(PaperSize size, boolean nalGae, double seneker, int busu,
+                                 String paper, String weight) {
+        SheetForm form = coverImposition.resolve(size, nalGae, seneker);
+        int sadanga = catalog.paperDanga(PaperPricing.paperDangaName(paper), weight.replace("g", ""));
+        double da = sadanga / 500.0 / form.julSu() * regularMul(form);
+        int dangaTrans = (int) Math.ceil(da);
+        return BigDecimal.valueOf((long) dangaTrans * busu);
+    }
+
+    /** 본문 인쇄 = 부수 × ⌈digDanga⌉ × 페이지. */
+    public BigDecimal bodyPrint(PaperSize size, PrintColor color, int busu, int page) {
+        int printDanga = digDanga(color, size, busu); // 이미 정수단가
+        return BigDecimal.valueOf((long) busu * printDanga * page);
+    }
+
+    /** 본문 종이 = ⌈sadanga/500/jul × 0.7?⌉ × 장수. 장수=양면이면 page×부수/2. */
+    public BigDecimal bodyPaper(PaperSize size, PrintColor color, int busu, int page,
+                               String paper, String weight) {
+        int jul = bodyJul(size);
+        int sadanga = catalog.paperDanga(PaperPricing.paperDangaName(paper), weight.replace("g", ""));
+        SheetForm bonRealSize = (size == PaperSize.B5 || size == PaperSize.B4 || size == PaperSize.CROWN)
+                ? SheetForm.SA_2 : SheetForm.GUK_1;
+        double da = sadanga / 500.0 / jul * regularMul(bonRealSize);
+        int dangaTrans = (int) Math.ceil(da);
+        boolean danMyeon = (color == PrintColor.DAN_4 || color == PrintColor.DAN_1);
+        long paperJang = danMyeon ? (long) page * busu : (long) page * busu / 2;
+        return BigDecimal.valueOf(dangaTrans * paperJang);
+    }
+
+    private static int bodyJul(PaperSize size) {
+        return switch (size) {
+            case A5, B5, CROWN -> 16;
+            case A4, B4 -> 8;
+            case A3 -> 4;
+        };
+    }
+
+    /** 디지털 제본 = max(bind_soft_{버킷} × 부수, bind_soft_base). */
+    public BigDecimal bind(int busu) {
+        int danga = catalog.price("digital", "bind_soft_" + bindBucket(busu));
+        long cost = (long) danga * busu;
+        int base = catalog.price("digital", "bind_soft_base");
+        return BigDecimal.valueOf(Math.max(cost, base));
+    }
+}
