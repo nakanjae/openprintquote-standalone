@@ -656,13 +656,19 @@ public class EstimateEngineImpl implements EstimateEngine {
         return new LineItem("인쇄", plates + "(도)", ryun + "R", unitDanga, hap, "");
     }
 
-    /** 본문 인쇄 행 목록: 정대수 + 돈땡 별 분리. */
+    /**
+     * 본문 인쇄 행 목록: 정대수 + 돈땡 별 분리. 대수가 1대를 넘으면(2~6대 등) 비고 칸에
+     * "6.0대"로 따로 적던 것 대신 규격 칸에 "4도x6(대)"로 합쳐 표기한다 — 인쇄에서 대수를
+     * 적을 자리가 비고밖에 없었는데, 규격 칸에 도수와 함께 적는 편이 더 명확하다는 요청 반영.
+     */
     private List<LineItem> bodyPrintItems(OffsetBodyInput bodyInput) {
         List<OffsetCalculator.BodyPrintPart> parts = offsetCalc.bodyParts(bodyInput);
         List<LineItem> items = new ArrayList<>();
         for (OffsetCalculator.BodyPrintPart p : parts) {
-            String bigo = p.daeJung() > 0 ? (double) p.daeJung() + "대" : "";
-            items.add(new LineItem(p.label(), p.plates() + "(도)", p.ryun() + "R", p.unitDanga(), p.hap(), bigo));
+            String size = p.daeJung() > 1
+                    ? p.plates() + "도x" + p.daeJung() + "(대)"
+                    : p.plates() + "(도)";
+            items.add(new LineItem(p.label(), size, p.ryun() + "R", p.unitDanga(), p.hap(), ""));
         }
         return items;
     }
