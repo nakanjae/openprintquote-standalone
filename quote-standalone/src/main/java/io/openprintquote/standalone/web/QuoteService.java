@@ -52,7 +52,7 @@ public final class QuoteService {
         StringBuilder sb = new StringBuilder();
         String category = str(s, "category", "");
 
-        sb.append("<table style='border-collapse:collapse;font-size:13px;width:100%'>");
+        sb.append("<div style='column-count:2;column-gap:24px;font-size:13px'>");
 
         String categoryLabel = switch (category) {
             case "book" -> "책자";
@@ -122,16 +122,17 @@ public final class QuoteService {
         String bindVal = str(s, "bindVal", "");
         if (!bindVal.isBlank()) addSpecRow(sb, "제본", bindVal);
 
-        sb.append("</table>");
+        sb.append("</div>");
         return sb.toString();
     }
 
+    /** column-count 레이아웃에서 항목 하나가 컬럼 경계에서 잘리지 않도록 break-inside:avoid. */
     private void addSpecRow(StringBuilder sb, String label, String value) {
         if (value == null || value.isBlank()) return;
-        sb.append("<tr>")
-          .append("<td style='padding:2px 8px 2px 0;color:#555;white-space:nowrap'>").append(label).append("</td>")
-          .append("<td style='padding:2px 0'>").append(value).append("</td>")
-          .append("</tr>");
+        sb.append("<div style='break-inside:avoid;display:flex;padding:2px 0'>")
+          .append("<span style='color:#555;white-space:nowrap;min-width:64px'>").append(label).append("</span>")
+          .append("<span style='margin-left:8px'>").append(value).append("</span>")
+          .append("</div>");
     }
 
     private List<Map<String, Object>> buildEst(EstimateBreakdown bd, Map<String, Object> spec) {
