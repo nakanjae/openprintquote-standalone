@@ -6,9 +6,9 @@ version: '3.9'
 #   docker compose -f docker-compose.standalone.yml up --build
 #   → http://localhost:3000 에서 견적 폼을 바로 테스트할 수 있다.
 #
-# 기본 단가는 seed/template/*.tsv 키에서 결정적으로 파생된 placeholder 값이다(실제 업계
-# 단가 아님). 자기 단가로 테스트하려면 seed/template/*.tsv를 채운 뒤 OPQ_PRICE_DIR 볼륨
-# 마운트 경로를 그 디렉터리로 바꾸면 된다.
+# 기본 단가는 seed/template/*.tsv에 담긴 예시 단가표(자가호스팅 시작용 참고 기준표, 특정
+# 회원사의 실제 영업비밀 아님)다. 자기 단가로 바꾸려면 그 세 파일을 복사해 고친 뒤
+# OPQ_PRICE_HOST_DIR 환경변수로 그 디렉터리를 가리키면 된다(원본 파일은 안 건드려도 됨).
 
 services:
   engine:

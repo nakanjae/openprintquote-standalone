@@ -32,15 +32,24 @@ docker compose -f docker-compose.standalone.yml up --build
 
 브라우저에서 http://localhost:3000 을 열면 바로 견적 폼을 테스트할 수 있습니다.
 
-**기본 단가는 placeholder입니다** (`seed/template/*.tsv`의 키 조합에서 결정적으로 파생된 숫자일 뿐,
-실제 업계 단가가 아닙니다 — 항목 간 비율이 이상해 보일 수 있습니다). 자기 단가로 테스트하려면:
+**기본 단가는 `seed/template/*.tsv`에 담긴 예시 단가표입니다** — 특정 회원사의 실제 영업비밀이
+아니라, 자가호스팅을 처음 시작하는 회원사가 그대로 복사해서 자기 단가로 고쳐 쓰라고 제공하는
+참고용 기준표입니다. 그래서 아무 설정 없이 위 명령 한 줄만 실행해도 자릿수·비율이 그럴듯한
+견적이 바로 나옵니다(TSV에 없는 키만 결정적 placeholder로 보충 — 계산이 막히지 않게 하는
+안전장치일 뿐).
 
-1. `seed/template/*.tsv` 세 파일을 복사해 단가 컬럼을 채운다
+자기 단가로 바꾸려면:
+
+1. `seed/template/*.tsv` 세 파일을 복사해 자기 단가로 고친다
 2. `OPQ_PRICE_HOST_DIR` 환경변수로 그 디렉터리를 가리켜서 실행한다(기본값은 `./seed/template`이라
-   따로 지정 안 하면 지금처럼 placeholder로 동작 — 저장소 파일 자체는 바꿀 필요 없다):
+   따로 지정 안 하면 예시 단가표 그대로 동작 — 저장소 파일 자체는 바꿀 필요 없다):
    ```bash
    OPQ_PRICE_HOST_DIR=/path/to/my-prices docker compose -f docker-compose.standalone.yml up --build
    ```
+
+> SaaS(멀티테넌트) 운영에서는 회원사별로 구글시트에서 단가를 조정하면 자동으로 각자의 DB
+> 단가표에 반영되는 구조입니다(`quote-pricing`, private repo). 자가호스팅에서는 이 예시
+> 단가표를 자기 DB/TSV로 복사해 직접 수정하는 방식으로 갈음합니다.
 
 ## quote-standalone 단독 실행 (CLI / 서버)
 
