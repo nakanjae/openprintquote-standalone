@@ -31,12 +31,6 @@ const CATEGORIES = [
     desc: '소량 낱장·팜플렛 인쇄',
     color: 'bg-pink-600',
   },
-  {
-    href: '/estimate?category=masBook',
-    label: '마스터인쇄',
-    desc: '마스터 서적인쇄',
-    color: 'bg-teal-600',
-  },
 ];
 
 export default function HomePage() {

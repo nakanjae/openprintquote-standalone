@@ -9,7 +9,6 @@ const CATEGORY_MENUS = [
   { label: '카다로고인쇄', href: '/estimate?category=cada' },
   { label: '디지탈서적인쇄', href: '/estimate?category=digBook' },
   { label: '디지탈팜플렛인쇄', href: '/estimate?category=digPam' },
-  { label: '마스터인쇄', href: '/estimate?category=masBook' },
 ];
 
 export default function Header() {

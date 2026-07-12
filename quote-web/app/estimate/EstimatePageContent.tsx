@@ -6,7 +6,7 @@ import { CATEGORY_LABELS } from '@/types/estimate';
 import type { Category } from '@/types/estimate';
 import Link from 'next/link';
 
-const VALID_CATEGORIES: Category[] = ['book', 'cada', 'digBook', 'masBook', 'pam', 'digPam'];
+const VALID_CATEGORIES: Category[] = ['book', 'cada', 'digBook', 'pam', 'digPam'];
 
 export default function EstimatePageContent() {
   const params = useSearchParams();
