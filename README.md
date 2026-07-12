@@ -38,18 +38,33 @@ docker compose -f docker-compose.standalone.yml up --build
 견적이 바로 나옵니다(TSV에 없는 키만 결정적 placeholder로 보충 — 계산이 막히지 않게 하는
 안전장치일 뿐).
 
-자기 단가로 바꾸려면:
+### 자기 단가로 바꾸기
 
-1. `seed/template/*.tsv` 세 파일을 복사해 자기 단가로 고친다
-2. `OPQ_PRICE_HOST_DIR` 환경변수로 그 디렉터리를 가리켜서 실행한다(기본값은 `./seed/template`이라
-   따로 지정 안 하면 예시 단가표 그대로 동작 — 저장소 파일 자체는 바꿀 필요 없다):
+지금은 **DB 없이 TSV 파일만으로 계산**합니다 — 컨테이너가 켜질 때 TSV 3개를 한 번 메모리로
+읽어들이고, 이후 요청마다 그 메모리에서 가격을 찾습니다. 그래서 파일을 고쳐도 자동으로
+반영되지 않고, **재시작해야 반영**됩니다.
+
+1. TSV 폴더를 내 위치로 복사한다
    ```bash
-   OPQ_PRICE_HOST_DIR=/path/to/my-prices docker compose -f docker-compose.standalone.yml up --build
+   cp -r seed/template ~/my-prices
    ```
+2. `danga.tsv` / `danga_paper.tsv` / `danga_bind.tsv`를 엑셀이나 구글시트로 연다(탭으로
+   구분된 표라 더블클릭하면 바로 표처럼 열린다). 각 파일의 **마지막 숫자 칼럼(단가)만** 자기
+   단가로 고친다 — 앞쪽 칼럼(category/name/weight/type/way)은 코드가 참조하는 키값이라
+   건드리면 안 된다.
+3. 저장할 때 파일명·확장자(`danga.tsv` 등)를 그대로 유지한다 — 엑셀의 "다른 이름으로 저장"
+   기본값이 `.txt`로 바뀌는 경우가 있으니 `.tsv`인지 확인한다.
+4. 그 폴더를 가리켜서 재실행한다:
+   ```bash
+   OPQ_PRICE_HOST_DIR=~/my-prices docker compose -f docker-compose.standalone.yml up --build
+   ```
+   (기본값은 `./seed/template`이라 이 환경변수를 안 주면 예시 단가표 그대로 동작한다 —
+   저장소 안의 원본 파일은 건드릴 필요 없다.)
 
-> SaaS(멀티테넌트) 운영에서는 회원사별로 구글시트에서 단가를 조정하면 자동으로 각자의 DB
-> 단가표에 반영되는 구조입니다(`quote-pricing`, private repo). 자가호스팅에서는 이 예시
-> 단가표를 자기 DB/TSV로 복사해 직접 수정하는 방식으로 갈음합니다.
+> **향후 발전 방향**: SaaS(멀티테넌트) 운영에서는 회원사별로 구글시트에서 단가를 조정하면
+> 자동으로 각자의 DB 단가표에 반영되는 구조입니다(`quote-pricing`, private repo). 자가호스팅
+> 쪽에도 DB+구글시트 자동 동기화를 붙이면 "파일 고치고 재시작" 없이 더 편해지겠지만, 이
+> 저장소에는 아직 포함돼 있지 않습니다 — 필요하면 각자 추가해야 하는 별도 작업입니다.
 
 ### 포트가 이미 쓰이고 있다는 오류가 뜨면
 
