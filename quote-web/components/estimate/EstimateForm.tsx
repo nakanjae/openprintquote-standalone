@@ -7,7 +7,7 @@ import {
   SIZE_OPTIONS, BIND_OPTIONS, BOOK_VAR_OPTIONS, BON1_PAPER_OPTIONS,
   getWeightsForPaper, getMyunjWeightsForPaper, hasMeunj, hasBon2,
   COLOR_OPTIONS, COLOR_OPTIONS_PAM, COLOR_OPTIONS_MYUN,
-  COATING_OPTIONS, DEFAULT_HARDCOVER, DEFAULT_COVER_POST,
+  COATING_OPTIONS, COATING_TYPE_OPTIONS, DEFAULT_HARDCOVER, DEFAULT_COVER_POST,
 } from '@/types/estimate';
 import HardcoverModal from './HardcoverModal';
 import CoverPostProcessPanel from './CoverPostProcessPanel';
@@ -273,8 +273,9 @@ export default function EstimateForm({ category }: Props) {
   
             footer={
               <div className="mt-3 flex items-center gap-6">
-                {/* 디지털 서적은 엔진이 표지 후가공·날개를 지원하지 않는다(EstimateEngineImpl.
-                    digitalTotal 에서 무조건 미지원 처리) — 골라도 항상 실패하니 애초에 숨긴다 */}
+                {/* 디지털 서적은 날개·코팅 이외 후가공을 엔진이 지원하지 않는다(EstimateEngineImpl.
+                    digitalSection 에서 무조건 미지원 처리) — 골라도 항상 실패하니 숨긴다.
+                    코팅은 digital.coating 단가가 있어 지원한다(아래 별도 미니 컨트롤). */}
                 {!isDigital && (
                   <>
                     <label className="flex items-center gap-1.5 text-xs cursor-pointer text-gray-600 select-none">
@@ -294,6 +295,12 @@ export default function EstimateForm({ category }: Props) {
                       </select>
                     </label>
                   </>
+                )}
+                {category === 'digBook' && (
+                  <DigitalCoatingToggle
+                    value={form.coverPostProcess}
+                    onChange={(v) => set('coverPostProcess', v)}
+                  />
                 )}
               </div>
             }
@@ -346,7 +353,6 @@ export default function EstimateForm({ category }: Props) {
         />
       )}
 
-      {/* 디지탈 낱장(digPam)도 digitalTotal()이 후가공을 전부 미지원 처리한다 — pam만 노출 */}
       {category === 'pam' && (
         <fieldset className="border border-gray-200 rounded-lg p-4">
           <legend className="px-2 text-sm font-semibold text-gray-700">후가공</legend>
@@ -363,6 +369,18 @@ export default function EstimateForm({ category }: Props) {
               onChange={(v) => set('coverPostProcess', v)}
               showFolding />
           )}
+        </fieldset>
+      )}
+
+      {/* 디지탈 낱장은 코팅 외 후가공(오시/미싱/에폭시/부분코팅/접지/박/형압)을 엔진이 지원하지
+          않는다 — 코팅만 별도 미니 컨트롤로 노출한다. */}
+      {category === 'digPam' && (
+        <fieldset className="border border-gray-200 rounded-lg p-4">
+          <legend className="px-2 text-sm font-semibold text-gray-700">후가공</legend>
+          <DigitalCoatingToggle
+            value={form.coverPostProcess}
+            onChange={(v) => set('coverPostProcess', v)}
+          />
         </fieldset>
       )}
 
@@ -470,5 +488,34 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
       {children}
     </div>
+  );
+}
+
+/**
+ * 디지털(digBook/digPam) 전용 코팅 미니 컨트롤 — CoverPostProcessPanel과 달리 코팅 하나만
+ * 다룬다. 오시/미싱/에폭시/부분코팅/접지/박/형압은 엔진이 여전히 미지원이라 제외.
+ */
+function DigitalCoatingToggle({ value, onChange }: {
+  value: EstimateFormData['coverPostProcess'];
+  onChange: (v: EstimateFormData['coverPostProcess']) => void;
+}) {
+  const on = !!value && value.coating !== '없음';
+  return (
+    <label className="flex items-center gap-1.5 text-xs cursor-pointer text-gray-600 select-none">
+      <input type="checkbox" checked={on} onChange={(e) => {
+        if (e.target.checked) {
+          onChange({ ...DEFAULT_COVER_POST, coating: COATING_TYPE_OPTIONS[0], coatingYn: '있음' });
+        } else {
+          onChange(undefined);
+        }
+      }} className="accent-blue-600" />
+      코팅
+      {on && (
+        <select value={value!.coating} onChange={(e) => onChange({ ...value!, coating: e.target.value, coatingYn: '있음' })}
+          className="ml-1 text-xs border border-gray-300 rounded px-1.5 py-0.5">
+          {COATING_TYPE_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+        </select>
+      )}
+    </label>
   );
 }

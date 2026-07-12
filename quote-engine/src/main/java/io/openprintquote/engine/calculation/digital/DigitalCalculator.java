@@ -61,8 +61,7 @@ public class DigitalCalculator {
     }
 
     private int digDanga(PrintColor color, PaperSize size, int busu) {
-        // 흑백(g) 판정 — 현 enum 엔 흑백 도수 없음 → 컬러(c) 고정.
-        String colorYn = "c";
+        String colorYn = color.isGrayscale() ? "g" : "c";
         return catalog.price("digital", colorYn + "_" + sizeKey(size) + "_" + printBusuStr(busu));
     }
 
@@ -127,7 +126,7 @@ public class DigitalCalculator {
                 ? SheetForm.SA_2 : SheetForm.GUK_1;
         double da = sadanga / 500.0 / jul * regularMul(bonRealSize);
         int dangaTrans = (int) Math.ceil(da);
-        boolean danMyeon = (color == PrintColor.DAN_4 || color == PrintColor.DAN_1);
+        boolean danMyeon = (color == PrintColor.DAN_4 || color == PrintColor.DAN_1 || color == PrintColor.DAN_GRACE);
         long paperJang = danMyeon ? (long) page * busu : (long) page * busu / 2;
         BigDecimal hap = BigDecimal.valueOf(dangaTrans * paperJang);
         return new DigitalLine(dangaTrans, paperJang, "매", hap);
@@ -151,6 +150,17 @@ public class DigitalCalculator {
         long cost = (long) danga * busu;
         int base = catalog.price("digital", "bind_soft_base");
         BigDecimal hap = BigDecimal.valueOf(Math.max(cost, base));
+        return new DigitalLine(danga, busu, "부", hap);
+    }
+
+    /**
+     * 디지털 코팅 = danga(digital.coating) × 부수 — 골든 검증 케이스가 없어 다른 디지털
+     * 단가(표지 인쇄·제본 등)와 같은 "danga × 부수" 패턴을 그대로 따른 추정 공식이다.
+     * 실제 청구액과 다르게 확인되면 이 메서드만 고치면 된다.
+     */
+    public DigitalLine coatingDetail(int busu) {
+        int danga = catalog.price("digital", "coating");
+        BigDecimal hap = BigDecimal.valueOf((long) danga * busu);
         return new DigitalLine(danga, busu, "부", hap);
     }
 }

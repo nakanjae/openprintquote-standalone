@@ -95,10 +95,10 @@ public final class PaperPricing {
         return mp / 500.0;
     }
 
-    /** 표지 more 의 "단면류" 판정(구형 PRINT_DAN1/YANG2_NEW/DAN2/DAN4). */
+    /** 표지 more 의 "단면류" 판정(구형 PRINT_DAN1/YANG2_NEW/DAN2/DAN4) — 흑백도 판수가 같은 색상과 동일하게 묶인다. */
     public static boolean isCoverMoreDanType(io.openprintquote.engine.domain.PrintColor color) {
         return switch (color) {
-            case DAN_1, YANG_2, DAN_4 -> true;
+            case DAN_1, YANG_2, DAN_4, DAN_GRACE, YANG_GRACE -> true;
             case YANG_8 -> false;
         };
     }

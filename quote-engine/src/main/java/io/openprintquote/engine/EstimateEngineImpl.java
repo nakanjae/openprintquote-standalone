@@ -469,7 +469,9 @@ public class EstimateEngineImpl implements EstimateEngine {
         int busu = intv(s, "busu");
         boolean nalGae = "있음".equals(str(s, "coverNalGae"));
         if (nalGae) throw new UnsupportedOperationException("디지털 날개 미지원");
-        for (String k : List.of("coating", "osi", "missing", "epoxy", "bubun", "jepCheck", "park", "hyungAp")) {
+        // coating 은 catalog에 danga(digital.coating)가 있어 아래에서 계산한다. 나머지 후가공은
+        // 오프셋 전용 공식(연/규격 기반)이라 디지털에 대응하는 단가·공식이 없어 여전히 미지원.
+        for (String k : List.of("osi", "missing", "epoxy", "bubun", "jepCheck", "park", "hyungAp")) {
             if (yes(strOr(s, k, "없음"))) throw new UnsupportedOperationException("디지털 후가공 미지원: " + k);
         }
         int bon1Page = intv(s, "bon1Page");
@@ -484,6 +486,10 @@ public class EstimateEngineImpl implements EstimateEngine {
                 digital.coverPrintDetail(size, coverColor, busu)));
         items.add(digitalItem("표지 용지", str(s, "coverPaper") + str(s, "coverWeight"),
                 digital.coverPaperDetail(size, false, seneker, busu, str(s, "coverPaper"), str(s, "coverWeight"))));
+
+        if (yes(strOr(s, "coating", "없음"))) {
+            items.add(digitalItem("코팅", "", digital.coatingDetail(busu)));
+        }
 
         if ("digBook".equals(category)) {
             if (intv(s, "bon2Page") != 0) throw new UnsupportedOperationException("디지털 본문2 미지원");
