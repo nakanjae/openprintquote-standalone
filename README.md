@@ -51,6 +51,21 @@ docker compose -f docker-compose.standalone.yml up --build
 > 단가표에 반영되는 구조입니다(`quote-pricing`, private repo). 자가호스팅에서는 이 예시
 > 단가표를 자기 DB/TSV로 복사해 직접 수정하는 방식으로 갈음합니다.
 
+### 포트가 이미 쓰이고 있다는 오류가 뜨면
+
+```
+Error response from daemon: ... Bind for 0.0.0.0:8080 failed: port is already allocated
+```
+
+8080(엔진) 또는 3000(웹)을 다른 프로그램이 이미 쓰고 있는 경우입니다. `OPQ_ENGINE_PORT`/
+`OPQ_WEB_PORT` 환경변수로 다른 포트를 지정해서 다시 실행하면 됩니다:
+
+```bash
+OPQ_ENGINE_PORT=8081 OPQ_WEB_PORT=3001 docker compose -f docker-compose.standalone.yml up --build
+```
+
+이 경우 브라우저는 `http://localhost:3001`(지정한 웹 포트)로 엽니다.
+
 ## quote-standalone 단독 실행 (CLI / 서버)
 
 ```bash
