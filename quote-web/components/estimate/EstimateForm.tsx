@@ -278,14 +278,18 @@ export default function EstimateForm({ category }: Props) {
                   }} className="accent-blue-600" />
                   표지 후가공
                 </label>
-                <label className="flex items-center gap-1.5 text-xs cursor-pointer text-gray-600 select-none">
-                  날개:
-                  <select value={form.coverNalGae} onChange={(e) => set('coverNalGae', e.target.value)}
-                    className="ml-1 text-xs border border-gray-300 rounded px-1.5 py-0.5">
-                    <option value="없음">없음</option>
-                    <option value="있음">있음</option>
-                  </select>
-                </label>
+                {/* 디지털 서적은 엔진이 날개를 지원하지 않는다(EstimateEngineImpl.digitalTotal
+                    에서 무조건 미지원 처리) — 골라도 항상 실패하니 애초에 숨긴다 */}
+                {category !== 'digBook' && (
+                  <label className="flex items-center gap-1.5 text-xs cursor-pointer text-gray-600 select-none">
+                    날개:
+                    <select value={form.coverNalGae} onChange={(e) => set('coverNalGae', e.target.value)}
+                      className="ml-1 text-xs border border-gray-300 rounded px-1.5 py-0.5">
+                      <option value="없음">없음</option>
+                      <option value="있음">있음</option>
+                    </select>
+                  </label>
+                )}
               </div>
             }
           />
