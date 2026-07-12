@@ -66,8 +66,11 @@ public final class QuoteService {
         addSpecRow(sb, "규격", str(s, "size", ""));
         addSpecRow(sb, "부수", str(s, "busu", "") + "부");
 
+        // CTP는 오프셋 전용 개념 — 디지털(POD)은 출력방식 자체가 없어(digitalSection()도
+        // outPut을 안 읽는다) 스펙에 표시하지 않는다.
+        boolean isDigitalCategory = "digBook".equals(category) || "digPam".equals(category);
         String outPut = str(s, "outPut", "");
-        if (!outPut.isBlank()) addSpecRow(sb, "출력방식", outPut);
+        if (!isDigitalCategory && !outPut.isBlank()) addSpecRow(sb, "출력방식", outPut);
 
         boolean isHard = "하드커버".equals(str(s, "bindVal", ""));
         if (isHard) {

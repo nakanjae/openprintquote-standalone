@@ -121,8 +121,8 @@ export default function EstimateResultPage() {
           if (items.length === 0) return null;
 
           return (
-            <div className="border border-orange-200 rounded-lg p-4 mb-6 text-sm bg-orange-50">
-              <p className="font-semibold text-orange-700 mb-2">후가공 선택사양</p>
+            <div className="border border-sky-200 rounded-lg p-4 mb-6 text-sm bg-sky-50">
+              <p className="font-semibold text-sky-700 mb-2">후가공 선택사양</p>
               <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-gray-700">
                 {items.map(({ label, value }) => (
                   <div key={label} className="flex gap-2">
