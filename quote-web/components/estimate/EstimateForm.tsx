@@ -26,7 +26,7 @@ export default function EstimateForm({ category }: Props) {
   const [error, setError] = useState('');
   const [hardcoverModal, setHardcoverModal] = useState(false);
   const [specPreview, setSpecPreview] = useState<Record<string, unknown> | null>(null);
-  const [coverHugagong, setCoverHugagong] = useState(category === 'pam' || category === 'digPam');
+  const [coverHugagong, setCoverHugagong] = useState(category === 'pam');
 
   const [form, setForm] = useState<EstimateFormData>({
     category,
@@ -129,6 +129,9 @@ export default function EstimateForm({ category }: Props) {
 
   const iBook      = ['book', 'cada', 'digBook', 'masBook'].includes(category);
   const isCada     = category === 'cada';
+  // digitalTotal()이 coating/osi/missing/epoxy/bubun/jepCheck/park/hyungAp를 전부 무조건
+  // 미지원 처리한다 — digBook/digPam은 후가공 UI 자체를 노출하면 안 된다.
+  const isDigital  = category === 'digBook' || category === 'digPam';
   const isHard     = form.bindVal === '하드커버';
   const hasBind    = BIND_OPTIONS[category]?.length > 0;
   const hasBookVar = BOOK_VAR_OPTIONS[category]?.length > 0;
@@ -270,30 +273,32 @@ export default function EstimateForm({ category }: Props) {
   
             footer={
               <div className="mt-3 flex items-center gap-6">
-                <label className="flex items-center gap-1.5 text-xs cursor-pointer text-gray-600 select-none">
-                  <input type="checkbox" checked={coverHugagong} onChange={(e) => {
-                    setCoverHugagong(e.target.checked);
-                    if (!e.target.checked) set('coverPostProcess', undefined);
-                    else if (!form.coverPostProcess) set('coverPostProcess', DEFAULT_COVER_POST);
-                  }} className="accent-blue-600" />
-                  표지 후가공
-                </label>
-                {/* 디지털 서적은 엔진이 날개를 지원하지 않는다(EstimateEngineImpl.digitalTotal
-                    에서 무조건 미지원 처리) — 골라도 항상 실패하니 애초에 숨긴다 */}
-                {category !== 'digBook' && (
-                  <label className="flex items-center gap-1.5 text-xs cursor-pointer text-gray-600 select-none">
-                    날개:
-                    <select value={form.coverNalGae} onChange={(e) => set('coverNalGae', e.target.value)}
-                      className="ml-1 text-xs border border-gray-300 rounded px-1.5 py-0.5">
-                      <option value="없음">없음</option>
-                      <option value="있음">있음</option>
-                    </select>
-                  </label>
+                {/* 디지털 서적은 엔진이 표지 후가공·날개를 지원하지 않는다(EstimateEngineImpl.
+                    digitalTotal 에서 무조건 미지원 처리) — 골라도 항상 실패하니 애초에 숨긴다 */}
+                {!isDigital && (
+                  <>
+                    <label className="flex items-center gap-1.5 text-xs cursor-pointer text-gray-600 select-none">
+                      <input type="checkbox" checked={coverHugagong} onChange={(e) => {
+                        setCoverHugagong(e.target.checked);
+                        if (!e.target.checked) set('coverPostProcess', undefined);
+                        else if (!form.coverPostProcess) set('coverPostProcess', DEFAULT_COVER_POST);
+                      }} className="accent-blue-600" />
+                      표지 후가공
+                    </label>
+                    <label className="flex items-center gap-1.5 text-xs cursor-pointer text-gray-600 select-none">
+                      날개:
+                      <select value={form.coverNalGae} onChange={(e) => set('coverNalGae', e.target.value)}
+                        className="ml-1 text-xs border border-gray-300 rounded px-1.5 py-0.5">
+                        <option value="없음">없음</option>
+                        <option value="있음">있음</option>
+                      </select>
+                    </label>
+                  </>
                 )}
               </div>
             }
           />
-          {coverHugagong && (
+          {!isDigital && coverHugagong && (
             <CoverPostProcessPanel value={form.coverPostProcess ?? DEFAULT_COVER_POST}
               onChange={(v) => set('coverPostProcess', v)} showFolding={false} />
           )}
@@ -341,7 +346,8 @@ export default function EstimateForm({ category }: Props) {
         />
       )}
 
-      {(category === 'pam' || category === 'digPam') && (
+      {/* 디지탈 낱장(digPam)도 digitalTotal()이 후가공을 전부 미지원 처리한다 — pam만 노출 */}
+      {category === 'pam' && (
         <fieldset className="border border-gray-200 rounded-lg p-4">
           <legend className="px-2 text-sm font-semibold text-gray-700">후가공</legend>
           <label className="flex items-center gap-1.5 text-xs cursor-pointer text-gray-600 select-none mb-3">

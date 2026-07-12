@@ -162,7 +162,7 @@ export const BIND_OPTIONS: Record<string, string[]> = {
 export const BOOK_VAR_OPTIONS: Record<string, string[]> = {
   book: ['표지+본문', '표지+면지+본문', '표지+본문1+본문2', '표지+면지+본문1+본문2'],
   cada: ['표지+본문', '표지+면지+본문'],
-  digBook: ['표지+본문', '표지+면지+본문'],
+  digBook: ['표지+본문'], // digitalTotal()이 면지·본문2를 무조건 미지원 처리 — 옵션 자체를 안 준다
   masBook: ['표지+면지+본문', '표지+면지+본문+간지'],
   pam: [],
   digPam: [],
