@@ -3,27 +3,39 @@ import Link from 'next/link';
 const CATEGORIES = [
   {
     href: '/estimate?category=book',
-    label: '옵셋서적·카달로그',
+    label: '옵셋서적인쇄',
     desc: '대량 고품질 옵셋인쇄',
     color: 'bg-blue-600',
   },
   {
     href: '/estimate?category=pam',
-    label: '옵셋 포스터·팜플렛',
+    label: '옵셋포스터팜플렛인쇄',
     desc: '포스터·팜플렛 인쇄',
     color: 'bg-green-600',
   },
   {
+    href: '/estimate?category=cada',
+    label: '카다로고인쇄',
+    desc: '카다로그·브로슈어',
+    color: 'bg-orange-600',
+  },
+  {
     href: '/estimate?category=digBook',
-    label: '디지탈 서적인쇄',
+    label: '디지탈서적인쇄',
     desc: '소량 고품질 (100부 이하)',
     color: 'bg-purple-600',
   },
   {
-    href: '/estimate?category=cada',
-    label: '카다로그 인쇄',
-    desc: '카다로그·브로슈어',
-    color: 'bg-orange-600',
+    href: '/estimate?category=digPam',
+    label: '디지탈팜플렛인쇄',
+    desc: '소량 낱장·팜플렛 인쇄',
+    color: 'bg-pink-600',
+  },
+  {
+    href: '/estimate?category=masBook',
+    label: '마스터인쇄',
+    desc: '마스터 서적인쇄',
+    color: 'bg-teal-600',
   },
 ];
 
@@ -50,7 +62,7 @@ export default function HomePage() {
         <h2 className="text-2xl font-bold text-center text-gray-800 mb-10">
           인쇄 종류 선택
         </h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
           {CATEGORIES.map((cat) => (
             <Link
               key={cat.href}
