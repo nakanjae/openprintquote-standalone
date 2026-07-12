@@ -35,6 +35,9 @@ public class DigitalCalculator {
         this.coverImposition = coverImposition;
     }
 
+    /** 견적서 라인 하나(단가·수량·합계) — 각 *Detail() 메서드가 반환, 견적서 항목 분리용. */
+    public record DigitalLine(int danga, long qty, String unit, BigDecimal hap) {}
+
     private static String sizeKey(PaperSize size) {
         return size.name().toLowerCase();
     }
@@ -73,30 +76,51 @@ public class DigitalCalculator {
 
     /** 표지 인쇄 = 부수 × digDanga × (부수1 → 1.5). */
     public BigDecimal coverPrint(PaperSize size, PrintColor color, int busu) {
+        return coverPrintDetail(size, color, busu).hap();
+    }
+
+    public DigitalLine coverPrintDetail(PaperSize size, PrintColor color, int busu) {
         int danga = digDanga(color, size, busu);
         double bonus = (busu == 1) ? catalog.price("digital", "one_busu_order_bonus") / 100.0 : 1.0;
-        return BigDecimal.valueOf((long) (busu * danga * bonus));
+        BigDecimal hap = BigDecimal.valueOf((long) (busu * danga * bonus));
+        return new DigitalLine(danga, busu, "부", hap);
     }
 
     /** 표지 종이 = ⌈sadanga/500/julSu × 0.7?⌉ × 부수. realSize=resolve. */
     public BigDecimal coverPaper(PaperSize size, boolean nalGae, double seneker, int busu,
                                  String paper, String weight) {
+        return coverPaperDetail(size, nalGae, seneker, busu, paper, weight).hap();
+    }
+
+    public DigitalLine coverPaperDetail(PaperSize size, boolean nalGae, double seneker, int busu,
+                                        String paper, String weight) {
         SheetForm form = coverImposition.resolve(size, nalGae, seneker);
         int sadanga = catalog.paperDanga(PaperPricing.paperDangaName(paper), weight.replace("g", ""));
         double da = sadanga / 500.0 / form.julSu() * regularMul(form);
         int dangaTrans = (int) Math.ceil(da);
-        return BigDecimal.valueOf((long) dangaTrans * busu);
+        BigDecimal hap = BigDecimal.valueOf((long) dangaTrans * busu);
+        return new DigitalLine(dangaTrans, busu, "부", hap);
     }
 
     /** 본문 인쇄 = 부수 × ⌈digDanga⌉ × 페이지. */
     public BigDecimal bodyPrint(PaperSize size, PrintColor color, int busu, int page) {
+        return bodyPrintDetail(size, color, busu, page).hap();
+    }
+
+    public DigitalLine bodyPrintDetail(PaperSize size, PrintColor color, int busu, int page) {
         int printDanga = digDanga(color, size, busu); // 이미 정수단가
-        return BigDecimal.valueOf((long) busu * printDanga * page);
+        BigDecimal hap = BigDecimal.valueOf((long) busu * printDanga * page);
+        return new DigitalLine(printDanga, (long) busu * page, "매", hap);
     }
 
     /** 본문 종이 = ⌈sadanga/500/jul × 0.7?⌉ × 장수. 장수=양면이면 page×부수/2. */
     public BigDecimal bodyPaper(PaperSize size, PrintColor color, int busu, int page,
                                String paper, String weight) {
+        return bodyPaperDetail(size, color, busu, page, paper, weight).hap();
+    }
+
+    public DigitalLine bodyPaperDetail(PaperSize size, PrintColor color, int busu, int page,
+                                       String paper, String weight) {
         int jul = bodyJul(size);
         int sadanga = catalog.paperDanga(PaperPricing.paperDangaName(paper), weight.replace("g", ""));
         SheetForm bonRealSize = (size == PaperSize.B5 || size == PaperSize.B4 || size == PaperSize.CROWN)
@@ -105,7 +129,8 @@ public class DigitalCalculator {
         int dangaTrans = (int) Math.ceil(da);
         boolean danMyeon = (color == PrintColor.DAN_4 || color == PrintColor.DAN_1);
         long paperJang = danMyeon ? (long) page * busu : (long) page * busu / 2;
-        return BigDecimal.valueOf(dangaTrans * paperJang);
+        BigDecimal hap = BigDecimal.valueOf(dangaTrans * paperJang);
+        return new DigitalLine(dangaTrans, paperJang, "매", hap);
     }
 
     private static int bodyJul(PaperSize size) {
@@ -118,9 +143,14 @@ public class DigitalCalculator {
 
     /** 디지털 제본 = max(bind_soft_{버킷} × 부수, bind_soft_base). */
     public BigDecimal bind(int busu) {
+        return bindDetail(busu).hap();
+    }
+
+    public DigitalLine bindDetail(int busu) {
         int danga = catalog.price("digital", "bind_soft_" + bindBucket(busu));
         long cost = (long) danga * busu;
         int base = catalog.price("digital", "bind_soft_base");
-        return BigDecimal.valueOf(Math.max(cost, base));
+        BigDecimal hap = BigDecimal.valueOf(Math.max(cost, base));
+        return new DigitalLine(danga, busu, "부", hap);
     }
 }

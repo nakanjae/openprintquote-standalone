@@ -95,7 +95,7 @@ public class EstimateEngineImpl implements EstimateEngine {
             return EstimateBreakdown.ofSection(pamSection(s));
         }
         if ("digPam".equals(category) || "digBook".equals(category)) {
-            return EstimateBreakdown.ofTotal(digitalTotal(s, category));
+            return EstimateBreakdown.ofSection(digitalSection(s, category));
         }
         if (!"book".equals(category) && !"cada".equals(category)) {
             throw new UnsupportedOperationException("현재 book/cada/pam/digital 만 지원: " + category);
@@ -463,7 +463,8 @@ public class EstimateEngineImpl implements EstimateEngine {
     /**
      * 디지털(digBook/digPam) 총액. CTP 없음. digPam=표지만, digBook=표지+본문+제본.
      */
-    private BigDecimal digitalTotal(Map<String, Object> s, String category) {
+    /** 디지털(POD) 견적 — digBook/digPam. 표지/본문/제본 각각을 라인아이템으로 분리해 반환한다. */
+    private SectionBreakdown digitalSection(Map<String, Object> s, String category) {
         PaperSize size = PaperSize.from(str(s, "size"));
         int busu = intv(s, "busu");
         boolean nalGae = "있음".equals(str(s, "coverNalGae"));
@@ -477,20 +478,30 @@ public class EstimateEngineImpl implements EstimateEngine {
 
         PrintColor coverColor = PrintColor.from(str(s, "coverPrintColor"));
         if (coverColor == null) throw new UnsupportedOperationException("디지털 표지 인쇄없음 미지원");
-        BigDecimal total = digital.coverPrint(size, coverColor, busu)
-                .add(digital.coverPaper(size, false, seneker, busu, str(s, "coverPaper"), str(s, "coverWeight")));
+
+        List<LineItem> items = new ArrayList<>();
+        items.add(digitalItem("표지 인쇄", coverColor.plates() + "(도)",
+                digital.coverPrintDetail(size, coverColor, busu)));
+        items.add(digitalItem("표지 용지", str(s, "coverPaper") + str(s, "coverWeight"),
+                digital.coverPaperDetail(size, false, seneker, busu, str(s, "coverPaper"), str(s, "coverWeight"))));
 
         if ("digBook".equals(category)) {
             if (intv(s, "bon2Page") != 0) throw new UnsupportedOperationException("디지털 본문2 미지원");
             if (str(s, "bookVar").contains("면지")) throw new UnsupportedOperationException("디지털 면지 미지원");
             PrintColor bonColor = PrintColor.from(str(s, "bon1PrintColor"));
             if (bonColor == null) throw new UnsupportedOperationException("디지털 본문 인쇄없음 미지원");
-            total = total
-                    .add(digital.bodyPrint(size, bonColor, busu, bon1Page))
-                    .add(digital.bodyPaper(size, bonColor, busu, bon1Page, str(s, "bon1Paper"), str(s, "bon1Weight")))
-                    .add(digital.bind(busu));
+            items.add(digitalItem("본문 인쇄", bonColor.plates() + "(도)",
+                    digital.bodyPrintDetail(size, bonColor, busu, bon1Page)));
+            items.add(digitalItem("본문 용지", str(s, "bon1Paper") + str(s, "bon1Weight"),
+                    digital.bodyPaperDetail(size, bonColor, busu, bon1Page, str(s, "bon1Paper"), str(s, "bon1Weight"))));
+            items.add(digitalItem("제본", "", digital.bindDetail(busu)));
         }
-        return total;
+        return new SectionBreakdown(items);
+    }
+
+    private static LineItem digitalItem(String label, String sizeLabel, DigitalCalculator.DigitalLine line) {
+        return new LineItem(label, sizeLabel, line.qty() + line.unit(),
+                BigDecimal.valueOf(line.danga()), line.hap(), "");
     }
 
     /**
