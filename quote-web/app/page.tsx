@@ -50,10 +50,10 @@ export default function HomePage() {
           Digital &amp; Offset 인쇄 · 소량~대량 맞춤제작 · 즉시 자동견적
         </p>
         <Link
-          href="/estimate?category=book"
+          href="/guide"
           className="inline-block bg-white text-blue-700 font-semibold px-8 py-3 rounded-full hover:bg-blue-50 transition"
         >
-          견적 시작하기
+          견적엔진 사용법
         </Link>
       </section>
 
