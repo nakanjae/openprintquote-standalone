@@ -1,8 +1,9 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import EstimateForm from '@/components/estimate/EstimateForm';
-import { CATEGORY_LABELS } from '@/types/estimate';
+import { CATEGORY_LABELS, ensureCatalogLoaded } from '@/types/estimate';
 import type { Category } from '@/types/estimate';
 import Link from 'next/link';
 
@@ -14,6 +15,23 @@ export default function EstimatePageContent() {
   const category: Category = VALID_CATEGORIES.includes(raw as Category)
     ? (raw as Category)
     : 'book';
+
+  // 카탈로그(규격/제본/후가공 등 옵션 값)를 서버에서 받아온 뒤에만 폼을 마운트한다.
+  // EstimateForm은 마운트 시점에 이 값들을 useState 초기값으로 "복사"해서 쓰기 때문에,
+  // 카탈로그가 이미 갱신된 뒤에 마운트돼야 최신 값이 반영된다(types/estimate.ts 참고).
+  // 실패해도 폴백값으로 계속 진행하므로 무한 로딩은 아니다.
+  const [catalogReady, setCatalogReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    ensureCatalogLoaded().finally(() => {
+      if (!cancelled) setCatalogReady(true);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  if (!catalogReady) {
+    return <div className="p-8 text-center text-gray-500">옵션 불러오는 중...</div>;
+  }
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">

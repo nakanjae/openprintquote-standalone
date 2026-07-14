@@ -86,3 +86,72 @@ export async function getServerTime(): Promise<string> {
   });
   return res.text();
 }
+
+/**
+ * 폼 옵션 카탈로그(카테고리별 규격/제본/후가공 값 등) — 서버(quote-standalone)의
+ * {@code /api/v1/catalog}가 원본이다. 이 타입은 서버의 catalog.json 구조와 그대로 대응한다
+ * (public/quote-standalone/src/main/resources/catalog.json 참고).
+ */
+export interface PaperOption {
+  display: string;
+  value: string;
+}
+
+export interface CoverPostProcessDefaults {
+  coating: string; coatingYn: string;
+  osi: string; missing: string; epoxy: string; bubun: string;
+  jepCheck: string; jepVal: string;
+  park: string; parkGaRo: string; parkSeRo: string;
+  hyungAp: string; hyungApGaRo: string; hyungApSeRo: string;
+}
+
+export interface HardcoverDefaults {
+  hardDupGae: string; kindOfHard: string; kindOfSavary: string;
+  savaryPaper: string; savaryWeight: string; savaryPrintColor: string; savaryBulColor: string;
+  jiVal: string; chonVal: string;
+  saCoating: string; savaryPark: string; savaryParkGaRo: string; savaryParkSeRo: string;
+  savaryHyung: string; savaryHyungGaRo: string; savaryHyungSeRo: string;
+  savaryBubun: string; savaryEpoxy: string;
+  dupGaePaper: string; dupGaeWeight: string; dupGaePrintColor: string;
+  dupGaeCoating: string; dupGaePark: string; dupGaeParkGaRo: string; dupGaeParkSeRo: string;
+  dupGaeHyung: string; dupGaeHyungGaRo: string; dupGaeHyungSeRo: string;
+  dupGaeBubun: string; dupGaeEpoxy: string;
+}
+
+export interface Catalog {
+  categoryLabels: Record<string, string>;
+  sizeOptions: Record<string, string[]>;
+  bindOptions: Record<string, string[]>;
+  bookVarOptions: Record<string, string[]>;
+  coverPaperOptions: PaperOption[];
+  bon1PaperOptions: PaperOption[];
+  paperWeightMap: Record<string, string[]>;
+  colorOptions: string[];
+  colorOptionsPam: string[];
+  colorOptionsMyun: string[];
+  savaryPrintColorOptions: string[];
+  printMethodOptions: string[];
+  coatingOptions: string[];
+  coatingTypeOptions: string[];
+  jepOptions: string[];
+  parkOptions: string[];
+  savaryPaperOptions: PaperOption[];
+  savaryColorOptions: string[];
+  defaultCoverPost: CoverPostProcessDefaults;
+  defaultHardcover: HardcoverDefaults;
+  hardcoverKindOptions: string[];
+  savaryKindOptions: string[];
+}
+
+export async function getCatalog(): Promise<Catalog> {
+  const res = await fetch(`${API_BASE}/api/v1/catalog`, {
+    headers: buildServerHeaders(),
+    // 서버 기동 중에만 바뀌는 정적에 가까운 데이터라 캐시해도 무방하나,
+    // 자기 단가/옵션을 고치고 재시작하는 운영 방식과 맞춰 매 요청 최신값을 받는다.
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    throw new Error(`카탈로그 조회 실패: ${res.status}`);
+  }
+  return res.json() as Promise<Catalog>;
+}

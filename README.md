@@ -99,6 +99,79 @@ java -jar quote-standalone/target/quote-standalone-0.1.0-jar-with-dependencies.j
 실제 단가를 반영하려면 `OPQ_PRICE_DIR` 환경변수로 `danga.tsv`/`danga_paper.tsv`/`danga_bind.tsv`가 있는
 디렉터리를 가리키면 됩니다(형식은 `seed/template/*.tsv`와 동일). 키가 없으면 자동으로 placeholder 값으로 대체됩니다.
 
+## 내 웹클라이언트를 새로 만들 때 — GET /api/v1/catalog로 폼 값 물어보기
+
+`quote-web`을 쓰지 않고 자기만의 프론트엔드(다른 프레임워크, 모바일 앱 등)를 새로 만드는
+경우에도 "이 서버가 어떤 값을 받는지" 프론트 소스 코드를 읽어가며 알아낼 필요가 없습니다.
+`quote-standalone`이 뜨면 `GET /api/v1/catalog`가 이 서버 인스턴스가 실제로 인식하는
+카테고리·규격·제본·용지·후가공 값을 그대로 JSON으로 내려줍니다 — 이게 원본(source of
+truth)이고, `quote-web`도 자체 하드코딩 대신 이 값을 받아서 씁니다.
+
+```bash
+curl http://localhost:8080/api/v1/catalog
+```
+(인증 불필요, CORS 허용됨 — 브라우저에서 직접 fetch해도 된다)
+
+### 절차
+
+1. **카탈로그 조회**: 앱 시작 시 한 번 위 엔드포인트를 호출한다.
+2. **카테고리 선택지 렌더링**: 응답의 `categoryLabels`(예: `{"book": "옵셋 서적·카달로그", ...}`)로
+   카테고리 선택 UI를 만든다. 키(`book`/`cada`/`digBook`/`masBook`/`pam`/`digPam`)가 이후
+   요청의 `category` 필드 값이 된다.
+3. **카테고리별 하위 옵션 렌더링**: 카테고리를 고르면 `sizeOptions[category]` /
+   `bindOptions[category]` / `bookVarOptions[category]`로 그 카테고리에서만 유효한
+   규격·제본·구성 선택지를 채운다(예: `pam`은 `bindOptions`가 빈 배열 — 제본 UI 자체를
+   숨겨야 한다는 뜻).
+4. **용지 선택지 렌더링**: `coverPaperOptions` / `bon1PaperOptions` / `savaryPaperOptions`는
+   `{display, value}` 쌍의 배열이다 — 화면엔 `display`(예: "아트지")를 보여주고, 실제
+   제출값은 `value`(예: "아트")를 쓴다.
+5. **평량(무게) 선택지 연동**: 용지를 고르면 그 `value`로 `paperWeightMap[value]`를 조회해
+   평량 드롭다운(예: `["100g","120g", ...]`)을 채운다 — 용지마다 지원 평량이 다르므로 반드시
+   용지 선택 이후에 갱신한다.
+6. **나머지 고정 선택지**: `colorOptions`/`colorOptionsPam`/`colorOptionsMyun`(인쇄도수),
+   `coatingOptions`/`coatingTypeOptions`(코팅), `jepOptions`(접지 후가공), `parkOptions`(박),
+   `printMethodOptions`(인쇄방법), `hardcoverKindOptions`/`savaryKindOptions`/
+   `savaryColorOptions`/`savaryPrintColorOptions`(하드커버 전용)는 카테고리와 무관하게 고정된
+   배열이므로 그대로 드롭다운에 채운다.
+7. **기본값 프리필(선택)**: `defaultCoverPost`/`defaultHardcover`는 후가공/하드커버 섹션을
+   처음 펼칠 때 폼에 채워 넣기 좋은 "전부 비활성(없음)" 기본값 세트다 — 그대로 초기값으로
+   써도 되고 무시해도 된다.
+8. **제출**: 사용자가 고른 값들을 실제 필드명에 맞춰 조립해 `POST /api/v1/quotes`로 보낸다.
+   가장 단순한 요청 형태는 `quote-standalone/sample-spec.json`을 참고한다(`category`/`size`/
+   `bindVal`/`coverPaper`/`coverWeight`/`bon1Paper` 등 필드명이 그대로 쓰인다). 카탈로그가
+   "어떤 값이 유효한가"를 알려주고, sample-spec.json이 "그 값을 어느 필드 이름으로 보내야
+   하는가"의 최소 예시 역할을 한다.
+
+### 카탈로그 키 → 폼 필드 매핑 요약
+
+| 카탈로그 키 | 값 형태 | 제출 필드 |
+|---|---|---|
+| `categoryLabels` | `{code: label}` | `category` |
+| `sizeOptions[category]` | `string[]` | `size` |
+| `bindOptions[category]` | `string[]` (빈 배열 = 제본 UI 없음) | `bindVal` |
+| `bookVarOptions[category]` | `string[]` | `bookVar` |
+| `coverPaperOptions` | `{display, value}[]` | `coverPaper` (value 제출) |
+| `bon1PaperOptions` | `{display, value}[]` | `bon1Paper`/`bon2Paper` (value 제출) |
+| `paperWeightMap[paperValue]` | `string[]` | `coverWeight`/`bon1Weight`/`myunWeight` 등 |
+| `colorOptions` / `colorOptionsPam` | `string[]` | `coverPrintColor`/`bon1PrintColor`(pam 계열은 `colorOptionsPam`) |
+| `colorOptionsMyun` | `string[]` | `myunPrintColor` |
+| `printMethodOptions` | `string[]` | `coverPrintMethod`/`bon1PrintMethod` |
+| `coatingOptions` / `coatingTypeOptions` | `string[]` | 표지 후가공 `coating` 계열 |
+| `jepOptions` | `string[]` | `jepVal` |
+| `parkOptions` | `string[]` | `park`/`savaryPark`/`dupGaePark` |
+| `savaryPaperOptions`/`savaryColorOptions`/`savaryPrintColorOptions` | 배열 | 하드커버 인쇄사바리 필드 |
+| `hardcoverKindOptions` | `string[]` | `kindOfHard` |
+| `savaryKindOptions` | `string[]` | `kindOfSavary` |
+| `defaultCoverPost`/`defaultHardcover` | 객체 | 각 필드의 초기값 |
+
+### 옵션 자체를 자기 회사 사양으로 바꾸고 싶다면
+
+`quote-standalone/src/main/resources/catalog.json`을 직접 편집하고 서버를 재시작하면 이
+엔드포인트 응답이 바뀝니다. 단, 값의 형식(특히 용지·후가공의 `value`)은 자기 단가표
+(`danga.tsv`/`danga_paper.tsv`/`danga_bind.tsv`)에 실제로 등록된 키와 일치해야 계산에서
+인식됩니다 — 카탈로그 값과 단가표 키가 어긋나면 화면엔 보이는데 계산이 막히는 값 불일치가
+생길 수 있습니다.
+
 ## quote-web 단독 실행
 
 ```bash

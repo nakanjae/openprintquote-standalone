@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +28,23 @@ public final class StandaloneHttpServer {
     private static final ObjectMapper JSON = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
+    /**
+     * 폼에서 선택 가능한 옵션 목록(카테고리별 규격/제본/후가공 값 등) — {@code resources/catalog.json}.
+     * 이 서버가 원본(source of truth)이고, quote-web 등 프론트엔드는 하드코딩하지 않고
+     * {@code GET /api/v1/catalog}로 받아서 써야 한다(값 불일치/drift 방지).
+     * 계산 로직과 무관한 읽기 전용 데이터라 서버 기동 시 한 번만 읽어 메모리에 캐시한다.
+     */
+    private static final byte[] CATALOG_JSON = loadCatalogResource();
+
+    private static byte[] loadCatalogResource() {
+        try (InputStream in = StandaloneHttpServer.class.getResourceAsStream("/catalog.json")) {
+            if (in == null) throw new IllegalStateException("catalog.json 리소스를 찾을 수 없음");
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new IllegalStateException("catalog.json 로드 실패", e);
+        }
+    }
+
     private final QuoteService quoteService;
     private final int port;
 
@@ -40,11 +58,13 @@ public final class StandaloneHttpServer {
         server.createContext("/health", this::handleHealth);
         server.createContext("/api/v1/quotes/server-time", this::handleServerTime);
         server.createContext("/api/v1/quotes", this::handleQuotes);
+        server.createContext("/api/v1/catalog", this::handleCatalog);
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
         System.out.println("OpenPrintQuote standalone HTTP server listening on :" + port);
         System.out.println("  POST /api/v1/quotes             — 견적 계산");
         System.out.println("  GET  /api/v1/quotes/server-time — 서버 날짜");
+        System.out.println("  GET  /api/v1/catalog             — 폼 옵션 목록(카테고리별 규격/제본/후가공 등)");
         System.out.println("  GET  /health                    — 헬스체크");
     }
 
@@ -76,6 +96,20 @@ public final class StandaloneHttpServer {
             writeJson(ex, 200, result);
         } catch (Exception e) {
             writeJson(ex, 400, Map.of("error", "요청 파싱 실패: " + e.getMessage()));
+        }
+    }
+
+    private void handleCatalog(HttpExchange ex) throws IOException {
+        withCors(ex);
+        if (handledPreflight(ex)) return;
+        if (!"GET".equalsIgnoreCase(ex.getRequestMethod())) {
+            writeText(ex, 405, "Method Not Allowed");
+            return;
+        }
+        ex.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
+        ex.sendResponseHeaders(200, CATALOG_JSON.length);
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(CATALOG_JSON);
         }
     }
 

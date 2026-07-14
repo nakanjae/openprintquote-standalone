@@ -8,6 +8,9 @@ import {
   SAVARY_COLOR_OPTIONS,
   getWeightsForPaper,
   SAVARY_PRINT_COLOR_OPTIONS,
+  HARDCOVER_KIND_OPTIONS,
+  SAVARY_KIND_OPTIONS,
+  PARK_OPTIONS,
 } from '@/types/estimate';
 
 interface Props {
@@ -146,7 +149,7 @@ export default function HardcoverModal({ open, initial, onConfirm, onCancel }: P
                   <p className="text-xs text-gray-500 mb-1">박 종류</p>
                   <RadioGroup
                     name="dupGaePark"
-                    options={['금박', '은박', '청박', '먹박']}
+                    options={PARK_OPTIONS}
                     value={opts.dupGaePark}
                     onChange={(v) => set('dupGaePark', v)}
                   />
@@ -182,7 +185,7 @@ export default function HardcoverModal({ open, initial, onConfirm, onCancel }: P
           <Section title="양장 종류">
             <RadioGroup
               name="kindOfHard"
-              options={['둥근양장+아지노제본', '각양장+아지노제본', '둥근양장+사철제본', '각양장+사철제본']}
+              options={HARDCOVER_KIND_OPTIONS}
               value={opts.kindOfHard}
               onChange={(v) => set('kindOfHard', v)}
             />
@@ -192,7 +195,7 @@ export default function HardcoverModal({ open, initial, onConfirm, onCancel }: P
           <Section title="사바리 종류">
             <RadioGroup
               name="kindOfSavary"
-              options={['인쇄사바리', '지사바리', '천사바리']}
+              options={SAVARY_KIND_OPTIONS}
               value={opts.kindOfSavary}
               onChange={(v) => set('kindOfSavary', v as HardcoverOptions['kindOfSavary'])}
             />
@@ -308,7 +311,7 @@ export default function HardcoverModal({ open, initial, onConfirm, onCancel }: P
                   <p className="text-xs text-gray-500 mb-1">박 종류</p>
                   <RadioGroup
                     name="savaryPark"
-                    options={['금박', '은박', '청박', '먹박']}
+                    options={PARK_OPTIONS}
                     value={opts.savaryPark}
                     onChange={(v) => set('savaryPark', v)}
                   />
