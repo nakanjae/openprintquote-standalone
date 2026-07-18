@@ -1,42 +1,12 @@
 version: '3.9'
 
-# 엔진 + 웹클라이언트를 함께 띄우는 "한 번에 써보기" 구성.
-# DB/구글시트/테넌트 없이 완전히 자립 실행된다 — SaaS quote-api(private repo)와 무관.
-#
-#   docker compose -f docker-compose.standalone.yml up --build
-#   → http://localhost:3000 에서 견적 폼을 바로 테스트할 수 있다.
-#
-# 기본 단가는 seed/template/*.tsv에 담긴 예시 단가표(자가호스팅 시작용 참고 기준표, 특정
-# 회원사의 실제 영업비밀 아님)다. 자기 단가로 바꾸려면 그 세 파일을 복사해 고친 뒤
-# OPQ_PRICE_HOST_DIR 환경변수로 그 디렉터리를 가리키면 된다(원본 파일은 안 건드려도 됨).
-
 services:
-  engine:
+  quote-standalone:
     build: .
     image: openprintquote-standalone:latest
-    container_name: openprintquote-engine
-    ports:
-      - "${OPQ_ENGINE_PORT:-8080}:8080"
-    environment:
-      PORT: 8080
-      OPQ_PRICE_DIR: /prices
+    container_name: quote-standalone
+    command: [ "java", "-jar", "/app/quote-standalone-0.1.0-jar-with-dependencies.jar" ]
     volumes:
-      - ${OPQ_PRICE_HOST_DIR:-./seed/template}:/prices:ro
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-  web:
-    build: ./quote-web
-    image: openprintquote-web:latest
-    container_name: openprintquote-web
-    ports:
-      - "${OPQ_WEB_PORT:-3000}:3000"
-    environment:
-      # 서버 사이드(Next.js route handler)에서만 쓰이는 값 — 컨테이너 네트워크로 engine을 가리킨다.
-      NEXT_PUBLIC_API_BASE: http://engine:8080
-    depends_on:
-      engine:
-        condition: service_healthy
+      - ./quote-standalone/sample-spec.json:/app/sample-spec.json:ro
+    tty: true
+    stdin_open: true
