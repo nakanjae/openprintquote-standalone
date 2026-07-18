@@ -1,6 +1,6 @@
 import type { Catalog } from '@/lib/api';
 
-export type Category = 'book' | 'cada' | 'digBook' | 'masBook' | 'pam' | 'digPam';
+export type Category = 'book' | 'cada' | 'digBook' | 'masBook' | 'pam' | 'digPam' | 'digRotary';
 
 export interface EstimateFormData {
   category: Category;
@@ -132,6 +132,7 @@ export let CATEGORY_LABELS: Record<Category, string> = {
   masBook: '마스타 서적',
   pam: '옵셋 포스터·팜플렛',
   digPam: '디지탈 낱장',
+  digRotary: '디지탈 윤전인쇄',
 };
 
 export let SIZE_OPTIONS: Record<string, string[]> = {
@@ -141,6 +142,7 @@ export let SIZE_OPTIONS: Record<string, string[]> = {
   masBook: ['A4', 'A5', 'B4', 'B5'],
   pam: ['국16절(A5)', '국8절(A4)', '국3절', '국2절(A2)', '국전지(A1)', '4*6 4절(B3)'],
   digPam: ['A3', 'A4', 'A5', 'B4', 'B5'],
+  digRotary: ['A4', 'A5', 'B4', 'B5'],
 };
 
 export let BIND_OPTIONS: Record<string, string[]> = {
@@ -150,6 +152,7 @@ export let BIND_OPTIONS: Record<string, string[]> = {
   masBook: ['무선(좌철)'],
   pam: [],
   digPam: [],
+  digRotary: ['중철(좌철)', '무선(좌철)'],
 };
 
 export let BOOK_VAR_OPTIONS: Record<string, string[]> = {
@@ -159,6 +162,7 @@ export let BOOK_VAR_OPTIONS: Record<string, string[]> = {
   masBook: ['표지+면지+본문', '표지+면지+본문+간지'],
   pam: [],
   digPam: [],
+  digRotary: ['표지+본문'],
 };
 
 export let COVER_PAPER_OPTIONS: PaperOption[] = [
@@ -177,6 +181,13 @@ export let COVER_PAPER_OPTIONS: PaperOption[] = [
 ];
 
 export let BON1_PAPER_OPTIONS: PaperOption[] = [...COVER_PAPER_OPTIONS];
+
+export const DIG_ROTARY_PAPER_OPTIONS: PaperOption[] = [
+  { display: '뉴플러스',     value: '뉴플러스' },
+  { display: '뉴플러스미색', value: '뉴플러스미색' },
+  { display: '매트',         value: '매트' },
+  { display: '매트지내추럴', value: '매트지내추럴' },
+];
 
 const W_ART      = ['100g','120g','150g','180g','200g','250g','300g'];
 const W_SNOW     = ['100g','120g','150g','200g','250g','300g'];

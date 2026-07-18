@@ -31,6 +31,12 @@ const CATEGORIES = [
     desc: '소량 낱장·팜플렛 인쇄',
     color: 'bg-pink-600',
   },
+  {
+    href: '/estimate?category=digRotary',
+    label: '디지탈윤전인쇄',
+    desc: '대량 디지탈 윤전인쇄',
+    color: 'bg-teal-600',
+  },
 ];
 
 export default function HomePage() {

@@ -18,12 +18,13 @@ export function buildApiSpec(form: EstimateFormData): Record<string, unknown> {
   const pp  = form.coverPostProcess;
   const hc  = form.hardcover;
 
-  const isBook    = cat === 'book';
-  const isCada    = cat === 'cada';
-  const isDigBook = cat === 'digBook';
-  const isMasBook = cat === 'masBook';
-  const isPam     = cat === 'pam';
-  const isDigPam  = cat === 'digPam';
+  const isBook      = cat === 'book';
+  const isCada      = cat === 'cada';
+  const isDigBook   = cat === 'digBook';
+  const isDigRotary = cat === 'digRotary';
+  const isMasBook   = cat === 'masBook';
+  const isPam       = cat === 'pam';
+  const isDigPam    = cat === 'digPam';
 
   const isSheet   = isPam || isDigPam;           // 낱장류 — 제본/본문 없음
   const hasMyun   = hasMeunj(form.bookVar);      // 면지 사용 여부
@@ -79,7 +80,7 @@ export function buildApiSpec(form: EstimateFormData): Record<string, unknown> {
   // ── 면지 (book·digBook·masBook 중 bookVar에 면지 포함 시) ──
   // 빈 문자열 용지명은 Java PrintCost에서 prop 조회 후 null.trim() NPE 발생
   // → 미사용 시에도 유효한 용지 기본값 유지 (bon2Page=0이므로 계산 결과 0)
-  const myun = (isBook || isDigBook || isMasBook) && hasMyun ? {
+  const myun = (isBook || isDigBook || isDigRotary || isMasBook) && hasMyun ? {
     myunPaper:      form.myunPaper      || '아트',
     myunWeight:     form.myunWeight     || '100g',
     myunPrintColor: form.myunPrintColor || '인쇄없음',

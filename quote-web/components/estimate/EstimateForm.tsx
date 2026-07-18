@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Category, EstimateFormData, HardcoverOptions } from '@/types/estimate';
 import {
-  SIZE_OPTIONS, BIND_OPTIONS, BOOK_VAR_OPTIONS, BON1_PAPER_OPTIONS,
+  SIZE_OPTIONS, BIND_OPTIONS, BOOK_VAR_OPTIONS, BON1_PAPER_OPTIONS, DIG_ROTARY_PAPER_OPTIONS,
   getWeightsForPaper, getMyunjWeightsForPaper, hasMeunj, hasBon2,
   COLOR_OPTIONS, COLOR_OPTIONS_PAM, COLOR_OPTIONS_MYUN,
   COATING_OPTIONS, COATING_TYPE_OPTIONS, DEFAULT_HARDCOVER, DEFAULT_COVER_POST,
@@ -31,9 +31,9 @@ export default function EstimateForm({ category }: Props) {
   const [form, setForm] = useState<EstimateFormData>({
     category,
     title: '',
-    busu: category === 'digBook' || category === 'digPam' ? 1 : 500,
+    busu: category === 'digRotary' ? 50 : (category === 'digBook' || category === 'digPam') ? 1 : 500,
     size: SIZE_OPTIONS[category]?.[0] ?? 'A4',
-    bindVal: category === 'digBook' ? '무선(좌철)' : (BIND_OPTIONS[category]?.[0] ?? ''),
+    bindVal: (category === 'digBook' || category === 'digRotary') ? '무선(좌철)' : (BIND_OPTIONS[category]?.[0] ?? ''),
     outPut: 'CTP판  출력후 인쇄',
     bookVar: BOOK_VAR_OPTIONS[category]?.[0] ?? '',
     estDate: today(),
@@ -46,11 +46,11 @@ export default function EstimateForm({ category }: Props) {
     coverPrintMethod: '일반인쇄',
     coverNalGae: '없음',
     coverCheck: false,
-    bon1Paper: DEFAULT_BON,
-    bon1Weight: category === 'digBook' ? '100g' : getWeightsForPaper(DEFAULT_BON)[0],
-    bon1PrintColor: category === 'digBook' ? '양면8도(4/4)' : '단면4도',
+    bon1Paper: category === 'digRotary' ? '뉴플러스' : DEFAULT_BON,
+    bon1Weight: (category === 'digBook' || category === 'digRotary') ? '80g' : getWeightsForPaper(DEFAULT_BON)[0],
+    bon1PrintColor: (category === 'digBook' || category === 'digRotary') ? '양면8도(4/4)' : '단면4도',
     bon1PrintMethod: '일반인쇄',
-    bon1Page: 100,
+    bon1Page: category === 'digRotary' ? 50 : 100,
     myunPaper: DEFAULT_BON,
     myunWeight: getMyunjWeightsForPaper(DEFAULT_BON)[0],
     myunPrintColor: '인쇄없음',
@@ -86,7 +86,7 @@ export default function EstimateForm({ category }: Props) {
   }
 
   function validatePage(page: number, bindVal: string) {
-    if (page % 4 !== 0) { alert('페이지는 4의 배수여야 합니다'); return false; }
+    if (category !== 'digRotary' && page % 4 !== 0) { alert('페이지는 4의 배수여야 합니다'); return false; }
     if (bindVal.includes('중철') && page > 48) { alert('중철제본은 48페이지 보다 많으면 제본이 안됨'); return false; }
     return true;
   }
@@ -127,10 +127,10 @@ export default function EstimateForm({ category }: Props) {
     }
   }
 
-  const iBook      = ['book', 'cada', 'digBook', 'masBook'].includes(category);
+  const iBook      = ['book', 'cada', 'digBook', 'masBook', 'digRotary'].includes(category);
   const isCada     = category === 'cada';
   // digitalTotal()이 coating/osi/missing/epoxy/bubun/jepCheck/park/hyungAp를 전부 무조건
-  // 미지원 처리한다 — digBook/digPam은 후가공 UI 자체를 노출하면 안 된다.
+  // digPam은 후가공 UI 전체 숨김. digBook은 코팅 토글만. digRotary는 book과 동일하게 전체 노출.
   const isDigital  = category === 'digBook' || category === 'digPam';
   const isHard     = form.bindVal === '하드커버';
   const hasBind    = BIND_OPTIONS[category]?.length > 0;
@@ -265,7 +265,6 @@ export default function EstimateForm({ category }: Props) {
           <PaperSection
             legend="표지"
             paperValue={form.coverPaper} weightValue={form.coverWeight} colorValue={form.coverPrintColor}
-  
             weights={coverWeights}
             onPaperChange={(v) => handlePaperChange('coverPaper', 'coverWeight', v)}
             onWeightChange={(v) => set('coverWeight', v)}
@@ -327,7 +326,7 @@ export default function EstimateForm({ category }: Props) {
         <PaperSection
           legend={showBon2 ? '본문1' : '본문'}
           paperValue={form.bon1Paper} weightValue={form.bon1Weight} colorValue={form.bon1PrintColor}
-
+          paperOptions={category === 'digRotary' ? DIG_ROTARY_PAPER_OPTIONS : undefined}
           pageValue={form.bon1Page} weights={bon1Weights}
           onPaperChange={(v) => handlePaperChange('bon1Paper', 'bon1Weight', v)}
           onWeightChange={(v) => set('bon1Weight', v)}
@@ -434,12 +433,13 @@ interface PaperSectionProps {
   onPaperChange: (v: string) => void; onWeightChange: (v: string) => void; onColorChange: (v: string) => void;
   onCoatingChange?: (v: string) => void; onPageChange?: (v: number) => void; onPageBlur?: (v: number) => void;
   showCoating?: boolean; colorOptions?: readonly string[]; footer?: React.ReactNode;
+  paperOptions?: typeof BON1_PAPER_OPTIONS;
 }
 
 function PaperSection({ legend, highlight=false, paperValue, weightValue, colorValue,
   coatingValue, pageValue, weights, onPaperChange, onWeightChange, onColorChange,
   onCoatingChange, onPageChange, onPageBlur, showCoating=false,
-  colorOptions=COLOR_OPTIONS, footer }: PaperSectionProps) {
+  colorOptions=COLOR_OPTIONS, footer, paperOptions=BON1_PAPER_OPTIONS }: PaperSectionProps) {
   const bc = highlight ? 'border-blue-300 bg-blue-50/30' : 'border-gray-200';
   return (
     <fieldset className={'border rounded-lg p-4 ' + bc}>
@@ -449,7 +449,7 @@ function PaperSection({ legend, highlight=false, paperValue, weightValue, colorV
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-2">
         <Field label="용지">
           <select value={paperValue} onChange={(e) => onPaperChange(e.target.value)} className="input">
-            {BON1_PAPER_OPTIONS.map((p) => <option key={p.value} value={p.value}>{p.display}</option>)}
+            {paperOptions.map((p) => <option key={p.value} value={p.value}>{p.display}</option>)}
           </select>
         </Field>
         <Field label="평량">
