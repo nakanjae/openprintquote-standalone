@@ -97,6 +97,9 @@ public class EstimateEngineImpl implements EstimateEngine {
         if ("digPam".equals(category) || "digBook".equals(category)) {
             return EstimateBreakdown.ofSection(digitalSection(s, category));
         }
+        if ("digRotary".equals(category)) {
+            return digRotaryBreakdown(s);
+        }
         if (!"book".equals(category) && !"cada".equals(category)) {
             throw new UnsupportedOperationException("현재 book/cada/pam/digital 만 지원: " + category);
         }
@@ -501,6 +504,95 @@ public class EstimateEngineImpl implements EstimateEngine {
             items.add(digitalItem("본문 용지", str(s, "bon1Paper") + str(s, "bon1Weight"),
                     digital.bodyPaperDetail(size, bonColor, busu, bon1Page, str(s, "bon1Paper"), str(s, "bon1Weight"))));
             items.add(digitalItem("제본", "", digital.bindDetail(busu)));
+        }
+        return new SectionBreakdown(items);
+    }
+
+    /** digRotary — 표지·본문·제본·후가공을 각 섹션으로 분리해 EstimateBreakdown 반환. */
+    private EstimateBreakdown digRotaryBreakdown(Map<String, Object> s) {
+        PaperSize size = PaperSize.from(str(s, "size"));
+        int busu = intv(s, "busu");
+
+        int bon1Page = intv(s, "bon1Page");
+        int bon1Weight = weightInt(str(s, "bon1Weight"));
+        double seneker = coverImposition.seneker(bon1Weight, bon1Page, 0, 0);
+
+        PrintColor coverColor = PrintColor.from(str(s, "coverPrintColor"));
+        if (coverColor == null) throw new UnsupportedOperationException("윤전인쇄 표지 인쇄없음 미지원");
+        PrintColor bonColor = PrintColor.from(str(s, "bon1PrintColor"));
+        if (bonColor == null) throw new UnsupportedOperationException("윤전인쇄 본문 인쇄없음 미지원");
+
+        List<LineItem> coverItems = new ArrayList<>();
+        coverItems.add(digitalItem("표지 인쇄", coverColor.plates() + "(도)",
+                digital.yunCoverPrintDetail(size, busu)));
+        coverItems.add(digitalItem("표지 용지", str(s, "coverPaper") + str(s, "coverWeight"),
+                digital.coverPaperDetail(size, false, seneker, busu,
+                        str(s, "coverPaper"), str(s, "coverWeight"))));
+
+        List<LineItem> bonItems = new ArrayList<>();
+        bonItems.add(digitalItem("본문 인쇄", bonColor.plates() + "(도)",
+                digital.yunBodyPrintDetail(size, busu, bon1Page)));
+        bonItems.add(digitalItem("본문 용지", str(s, "bon1Paper") + str(s, "bon1Weight"),
+                digital.bodyPaperDetail(size, bonColor, busu, bon1Page,
+                        str(s, "bon1Paper"), str(s, "bon1Weight"))));
+
+        List<LineItem> bindItems = new ArrayList<>();
+        String bindValStr = strOr(s, "bindVal", "");
+        if (!bindValStr.isBlank()) {
+            bindItems.add(digitalItem("제본", "", digital.bindDetail(busu)));
+        }
+
+        SectionBreakdown hu = digRotaryHuSection(s, size, busu, seneker);
+
+        return new EstimateBreakdown(
+                new SectionBreakdown(coverItems),
+                SectionBreakdown.ZERO,
+                new SectionBreakdown(bonItems),
+                SectionBreakdown.ZERO,
+                new SectionBreakdown(bindItems),
+                hu,
+                SectionBreakdown.ZERO);
+    }
+
+    /** digRotary 후가공 — 코팅은 디지탈 단가, 나머지(에폭시·부분코팅·박·형압)는 오프셋 단가. */
+    private SectionBreakdown digRotaryHuSection(Map<String, Object> s, PaperSize size, int busu, double seneker) {
+        List<LineItem> items = new ArrayList<>();
+        SheetForm realSize = coverImposition.resolve(size, false, seneker);
+        int ceilR = Math.max(1, (int) Math.ceil(PaperPricing.ryunPerDae(busu, realSize)));
+        String busuUnit = busu + "부";
+        String ryunUnit = ceilR + "R";
+        String sizeLabel = realSize.label();
+        String ryunBigo = ceilR == 1 ? "기본 1R 적용" : "";
+
+        String coatingVal = strOr(s, "coating", "없음");
+        if (!"없음".equals(coatingVal) && !coatingVal.isBlank()) {
+            DigitalCalculator.DigitalLine line = digital.coatingDetail(busu);
+            items.add(new LineItem(coatingVal, "", line.qty() + line.unit(),
+                    BigDecimal.valueOf(line.danga()), line.hap(), ""));
+        }
+        if (yes(strOr(s, "bubun", "없음"))) {
+            BigDecimal hap = hugagong.bubun(size, seneker, busu);
+            items.add(new LineItem("부분코팅", sizeLabel, ryunUnit,
+                    hap.divide(BigDecimal.valueOf(ceilR), 0, RoundingMode.HALF_UP), hap, ryunBigo));
+        }
+        if (yes(strOr(s, "epoxy", "없음"))) {
+            BigDecimal hap = hugagong.epoxy(size, seneker, busu);
+            items.add(new LineItem("에폭시", sizeLabel, ryunUnit,
+                    hap.divide(BigDecimal.valueOf(ceilR), 0, RoundingMode.HALF_UP), hap, ryunBigo));
+        }
+        if (yes(strOr(s, "park", "없음"))) {
+            double garo = gaRoSeRoCm(s, "parkGaRo"), sero = gaRoSeRoCm(s, "parkSeRo");
+            int area = (int) Math.max(garo * sero, 50);
+            BigDecimal hap = hugagong.park(garo, sero, busu);
+            items.add(new LineItem("박", area + "㎠", busuUnit,
+                    hap.divide(BigDecimal.valueOf(busu), 0, RoundingMode.HALF_UP), hap, ""));
+        }
+        if (yes(strOr(s, "hyungAp", "없음"))) {
+            double garo = gaRoSeRoCm(s, "hyungApGaRo"), sero = gaRoSeRoCm(s, "hyungApSeRo");
+            int area = (int) Math.max(garo * sero, 50);
+            BigDecimal hap = hugagong.hyungAp(garo, sero, busu);
+            items.add(new LineItem("형압", area + "㎠", busuUnit,
+                    hap.divide(BigDecimal.valueOf(busu), 0, RoundingMode.HALF_UP), hap, ""));
         }
         return new SectionBreakdown(items);
     }

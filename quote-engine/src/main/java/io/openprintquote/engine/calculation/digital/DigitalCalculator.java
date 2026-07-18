@@ -163,4 +163,34 @@ public class DigitalCalculator {
         BigDecimal hap = BigDecimal.valueOf((long) danga * busu);
         return new DigitalLine(danga, busu, "부", hap);
     }
+
+    // ── 디지탈 윤전인쇄 ─────────────────────────────────────────────────────────
+
+    /** 부수 버킷: ≤50 → "50", ≤100 → "100", >100 → "200". */
+    static String yunBusuStr(int busu) {
+        if (busu <= 50)  return "50";
+        if (busu <= 100) return "100";
+        return "200";
+    }
+
+    /** 윤전 표지 인쇄 = busu × c_cover_{bucket}. */
+    public DigitalLine yunCoverPrintDetail(PaperSize size, int busu) {
+        int danga = catalog.price("digital_yun", "c_cover_" + yunBusuStr(busu));
+        BigDecimal hap = BigDecimal.valueOf((long) danga * busu);
+        return new DigitalLine(danga, busu, "부", hap);
+    }
+
+    /** 윤전 본문 인쇄 = busu × page × c_{size}_{bucket}. */
+    public DigitalLine yunBodyPrintDetail(PaperSize size, int busu, int page) {
+        int danga = catalog.price("digital_yun", "c_" + sizeKey(size) + "_" + yunBusuStr(busu));
+        BigDecimal hap = BigDecimal.valueOf((long) danga * busu * page);
+        return new DigitalLine(danga, (long) busu * page, "매", hap);
+    }
+
+    /** 윤전 단인쇄 보너스 = busu × dan_print_bonus. */
+    public DigitalLine yunDanBonusDetail(int busu) {
+        int danga = catalog.price("digital_yun", "dan_print_bonus");
+        BigDecimal hap = BigDecimal.valueOf((long) danga * busu);
+        return new DigitalLine(danga, busu, "부", hap);
+    }
 }
